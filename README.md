@@ -7,7 +7,6 @@ Docker-based environment for creating and compiling LaTeX Beamer presentations u
 Before using this project, ensure you have the following installed:
 
 - [Docker](https://www.docker.com/) (Required for building and running the compilation environment)
-- [Docker Compose](https://docs.docker.com/compose/) (Required for managing the compilation service)
 - [Git](https://git-scm.com/) (For cloning the repository)
 
 
@@ -20,20 +19,28 @@ git clone https://github.com/CapituloJaverianoACM/acm-presentations.git
 cd acm-presentations
 ```
 
-### **2. Build the Docker image**
+### **2. Configure the environment (optional)**
 
 ```sh
-docker compose build
+cp .env.example .env
+```
+
+The `.env` file lets you customize the image name and the folder locations (`PRESENTATIONS_DIR`, `SHARED_DIR`, `PDFS_DIR`). Relative paths are resolved from the repository root. If no `.env` exists, the defaults are used.
+
+### **3. Build the Docker image**
+
+```sh
+./run.sh build
 ```
 The initial build may take several minutes.
 
-### **3. Compile the presentations**
+### **4. Compile the presentations**
 
 ```sh
-docker compose run --rm compile 
+./run.sh
 ```
 
-This command will automatically compile all presentations containing a `main.tex` file inside the `presentations/` directory.
+If the image does not exist yet, it is built automatically. This command will automatically compile all presentations containing a `main.tex` file inside the `presentations/` directory.
 
 The generated PDF files will be available in the `pdfs/` directory.
 
@@ -69,7 +76,7 @@ For inspiration and examples, explore the existing presentations in the `present
 ### **3. Compile the presentation**
 
 ```sh
-docker compose run --rm compile 
+./run.sh
 ```
 The generated PDF will be available at:
 
@@ -94,7 +101,7 @@ Changes to shared resources are automatically reflected the next time the presen
 If you modify the `Dockerfile`, update the LaTeX dependencies, or change the compilation script, rebuild the Docker image:
 
 ```sh
-docker compose build
+./run.sh build
 ```
 
 There is no need to rebuild the image when modifying:
@@ -115,9 +122,9 @@ If a presentation fails to compile, check the terminal output for LaTeX errors.
 
 ## **Uninstall**
 
-To remove the Docker service and its locally built image, run:
+To remove the locally built Docker image, run:
 
 ```sh
-docker compose down --rmi local
+./run.sh clean
 ```
 
