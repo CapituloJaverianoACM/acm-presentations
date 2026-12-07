@@ -32,7 +32,7 @@ The `.env` file lets you customize the image name and the folder locations (`PRE
 ```sh
 ./run.sh build
 ```
-The initial build may take several minutes.
+The initial build downloads a minimal TeX Live from CTAN and may take a few minutes. The resulting image is around 540 MB.
 
 ### **4. Compile the presentations**
 
@@ -92,7 +92,7 @@ All presentations use the resources located in the `shared/` directory:
 - `beamerthemeACM.sty`: Custom ACM Beamer theme.
 - `BCLiguria.otf`: Custom font used by the theme.
 
-The Montserrat font is installed directly in the Docker image.
+The Montserrat font is installed in the Docker image from TeX Live.
 
 Changes to shared resources are automatically reflected the next time the presentations are compiled, without rebuilding the Docker image.
 
@@ -116,7 +116,7 @@ Simply run the compilation command again.
 
 ## **Troubleshooting**
 
-If a LaTeX package is missing, add the corresponding Fedora package to the `Dockerfile` and rebuild the image.
+The image only contains the TeX Live packages the theme and presentations need, to keep it small. If a presentation uses a new LaTeX package and compilation fails with ``File `xyz.sty' not found``, find the TeX Live package that provides it (for example with `tlmgr search --global --file /xyz.sty`, or by searching on [CTAN](https://ctan.org)), add it to the `tlmgr install` list in the `Dockerfile`, and rebuild the image with `./run.sh build`.
 
 If a presentation fails to compile, check the terminal output for LaTeX errors.
 
