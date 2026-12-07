@@ -1,0 +1,433 @@
+% !TEX program = lualatex
+\documentclass{beamer}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{datetime}
+\usepackage{fontspec}
+
+\usetheme{ACM}
+
+\newdateformat{monthyeardate}{%
+\monthname[\THEMONTH], \THEYEAR}
+
+\graphicspath{{./images}}
+\title{Graph Theory 1}
+\subtitle{Programación competitiva}
+\author{Lorenzo Ramrez}
+\institute{Capitulo Javeriano ACM}
+\date{\monthyeardate\today}
+
+
+\begin{document}
+
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}
+    \frametitle{Table of Contents}
+    \begin{multicols}{2}
+        \tableofcontents
+    \end{multicols}
+\end{frame}
+
+% ------------------------------- Comienzo de las diapositivas -----------------------------------------
+
+
+
+% ----- Introduccion
+
+\section{Introducción}
+
+\subsection{Concepto}
+\begin{frame}{Motivación}
+    ¿Como podemos representar relaciones entre objetos del mundo real?
+\end{frame}
+\begin{frame}{Motivación}
+    ¿Como podemos representar relaciones entre objetos del mundo real?
+    \begin{itemize}
+        \item Redes sociales
+        \item Redes electricas
+        \item Conexiones entre distintas calles
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Concepto}
+    Formalmente, un grafo G se define como:
+
+    \[ G = \{V,E\} \]
+    Donde el conjunto V son los vertices del grafo y el conjunto E son las
+    aristas del grafo.
+
+    \begin{center}
+        \includegraphics[width=0.6\textwidth]{images/Grafo1.png}
+    \end{center}
+
+\end{frame}
+
+% ----- Terminologia
+
+\section{Terminología}
+\subsection{Nodos}
+\begin{frame}{Nodos}
+    Los nodos o vertices son aquellos objetos que se van a representar. Generalmente los nodos se numeran 1,2,3,...,n.
+
+    \begin{alertblock}{Nota}
+        A pesar de que generalmente se representen como enteros estos pueden representar cualquier cosa. \textbf{Ejemplo: Strings}.
+    \end{alertblock}
+
+\end{frame}
+
+\subsection{Aristas}
+\begin{frame}{Aristas}
+    Las aristas son las conexiones entre los objetos. Estas conectan un par de nodos en el grafo y pueden ser de dos tipos.
+    \begin{itemize}
+        \item \textbf{Dirigidas:} Especifica estrictamente desde que vertice a que vertice va a ir.
+        \item \textbf{No Dirigidas:} Son aristas bidireccionales. Es decir, si una arista conecta los nodos u y v desde u se puede ir a v y viceversa.
+    \end{itemize}
+
+    \begin{center}
+        \includegraphics[width=0.4\textwidth]{images/DirigidasNoDirigidas.png}
+    \end{center}
+
+\end{frame}
+
+\subsection{Densidad}
+\begin{frame}{Densidad}
+    Los algoritmos para grafos se definen segun su densidad.
+
+    Se dice que un grafo es \textbf{denso} cuando:
+    \[ |E| \approx |V|^2 \]
+
+    Se dice que un grafo es \textbf{disperso} cuando:
+    \[ |E| \approx |V| \]
+
+\end{frame}
+
+\subsection{Vecinos y Grados}
+\begin{frame}{Vecinos y Grados}
+    Dos nodos son vecinos o adyacentes si existe una arista entre ellos.
+
+    El grado de un vertice se define como la cantidad de aristas que este tiene.
+
+    Para grafos dirigidos cada vertice tiene dos grados distintos:
+    \begin{itemize}
+        \item \textbf{Indegree:} Numero de aristas que se dirigen a ese vertice.
+        \item \textbf{Outdegree:} Numero de aristas que salen de ese vertice.
+    \end{itemize}
+
+\end{frame}
+
+
+\subsection{Sink y Source}
+\begin{frame}{Sink y Source}
+    En grafos dirigidos un \textbf{sink} es aquel nodo que no tiene aristas salientes (Outdegree = 0)
+    y un source es aque que no tiene aristas entrantes (Indegree = 0).
+\end{frame}
+
+
+\subsection{Caminos}
+\begin{frame}{Caminos}
+    Un path o camino en un grafo G es una secuencia de vertices $v_0, v_1, v_2, ... v_n$ dado que para todo i ($v_i,v_{i+1}$) es una arista de G.
+
+    \begin{center}
+        \includegraphics[width=0.7\textwidth]{images/camino.png}
+    \end{center}
+
+\end{frame}
+
+
+\subsection{Conectividad}
+\begin{frame}{Conectividad}
+
+    La conectividad de un grafo define si existe un camino entre un par de nodos.
+
+    \begin{block}{Teorema}
+        Los vértices de un grafo G pueden ser particionados en Componentes
+        conexos (CC) tal que un vértice v es alcanzable desde un vértice w y viceversa,
+        solo si pertenecen al mismo componente conexo.
+    \end{block}
+
+    \begin{center}
+        \includegraphics[width=0.5\textwidth]{images/conectividad.png}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Conectividad}
+    \begin{block}{Ejercicio}
+        Pruebe por induccion sobre k que un componente conexo de k nodos tiene al menos k-1 aristas.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Prueba}
+
+    Proposición P: Un componente conexo de $k$ nodos tiene al menos $k-1$ aristas.
+
+    \pause
+
+    \textbf{Caso Base} \newline
+    Un componente conexo de $k = 1$ nodos no tiene aristas adyacentes entonces $1-1=0$ aristas. Se cumple P.
+
+    \pause
+
+    \textbf{Hipotesis Inductiva} \newline
+    Asumimos que para cualquier componente conexo con $k$ nodos este tiene al menos $k-1$ aristas.
+
+    \pause
+
+    \textbf{Paso Inductivo}\newline
+    Pensando constructivamente si tenemos un grafo con k nodos (Que por hipotesis tiene al menos k-1 aristas) 
+    y añadimos otro nodo necesitaremos por lo menos una arista nueva para que el nuevo grafo siga siendo un componente conexo. Por ende,
+    tendriamos $k+1$ nodos y $k-1+1 = k$ aristas cumpliendo P.
+
+\end{frame}
+
+
+\begin{frame}{Arboles}
+    Los arboles en realidad son grafos no dirigidos con un solo componente conexo el cual tiene exactamente k-1 aristas.
+    Lo anterior hace que exista un solo camino entre cualquier par de nodos del arbol.
+\end{frame}
+
+
+\subsection{Ciclos}
+\begin{frame}{Ciclos}
+    Un ciclo en un grafo G es una secuencia de vertices ${v_0, v_1, v_2,...,v_n}$ tal que 
+    $(v_0, v_1), (v_1, v_2),...,(v_n, v_1)$ son aristas.
+    \begin{center}
+        \includegraphics[width=0.5\textwidth]{images/conectividad.png}
+    \end{center}
+\end{frame}
+
+\subsection{Colores}
+\begin{frame}{Colores}
+    Se pueden asignar etiquetas (colores) a cada uno de los vertices. Normalmente esta asignacion busca que dos nodos 
+    adyacentes tengan diferente color. Por ejemplo, se denota un grafo bipartito aquel que se puede colorear de dos colores
+    cumpliendo la condicion anterior.
+    \begin{center}
+        \includegraphics[width=0.3\textwidth]{images/bipartito.png}
+    \end{center}
+
+\end{frame}
+
+% ----- Representacion
+
+\section{Representacion}
+\subsection{Lista de Adyacencia}
+
+\begin{frame}[fragile]{Lista de Adyacencia}
+    Para cada vertice se guardaran los nodos adyacentes a el.  En un grafo no dirigido donde existe adyacencia entre los nodos u y v 
+    es importante añadir v a la lista de u y viceversa.
+
+    \begin{lstlisting}[language=C++]
+        vector<int> adj[N];
+    \end{lstlisting}
+
+    N denota el numero maximo de nodos que se puede tener en el grafo.
+
+\end{frame}
+
+\begin{frame}{Ejercicio}
+
+    Representar el siguiente grafo en una lista de adyacencia: \newline
+
+    \begin{center}
+        \includegraphics[width=0.45\textwidth]{images/graforepresentacion.png}
+    \end{center}
+
+\end{frame}
+
+\subsection{Matriz}
+\begin{frame}{Matriz}
+    En una matriz M podemos almacenar M$_{ij}$ = 1 si los vertices i, j son adyacentes.
+    Ejemplo:
+    \begin{center}
+        \includegraphics[width=0.45\textwidth]{images/graforepresentacion.png}
+    \end{center}
+    \begin{center}
+        \includegraphics[width=0.35\textwidth]{images/matriz.png}
+    \end{center}
+\end{frame}
+
+\subsection{Lista de Aristas}
+\begin{frame}[fragile]{Lista de Aristas}
+    Guardar explicitamente las aristas en un vector.
+
+    \begin{lstlisting}[language=C++]
+        vector<pair<int,int>> edges;
+    \end{lstlisting}
+
+    Ejemplo:
+
+    \begin{center}
+        \includegraphics[width=0.45\textwidth]{images/graforepresentacion.png}
+    \end{center}
+    \begin{lstlisting}[language=C++]
+       edges.push_back({1 ,2});
+       edges.push_back({2 ,3}); 
+       edges.push_back({3 ,4});
+       edges.push_back({2 ,4});
+       edges.push_back({4 ,1});
+    \end{lstlisting}
+\end{frame}
+
+% ----- Recorridos
+\section{Recorridos}
+\subsection{DFS}
+\begin{frame}{DFS}
+    Depth First Search (DFS) es un algoritmo recursivo el cual sigue el primer camino que se le presente una vez no puede seguir
+    regresa hasta visitar todos los nodos.
+    Cuando pasa por un nodo lo marca como visitado y no regresa a el.
+
+    \begin{center}
+        Visualizacion: \href{https://www.cs.usfca.edu/~galles/visualization/DFS.html}{\beamergotobutton{Link}}
+    \end{center}
+
+    Complejidad: O(|V|+|E|)
+
+\end{frame}
+
+\subsection{Tiempos de Entrada y Salida}
+\begin{frame}{Tiempos}
+
+    Cuando se recorre un grafo con DFS el recorrido para un nodo u se puede dividir en tres partes:
+
+    \begin{itemize}
+        \item \textbf{Previsit:} Se descubre u por primera vez
+        \item \textbf{Visit:} Se visitian los nodos adyacentes a u 
+        \item \textbf{PostVisit:} Se termina de visitar todos los nodos ayacentes a u y regresa la llamada recursiva.
+    \end{itemize}
+
+    Para las etapas de previsita y postvisita se puede marcar como visitado el nodo y ademas de capturar el tiempo para cada etapa.
+
+    \begin{alertblock}{Nota}
+        Cuando se refiere a tiempos, simplemente puede ser un numero entero cambiando cuando se alcanza cada etapa del nodo.
+    \end{alertblock}
+
+\end{frame}
+
+\begin{frame}[fragile]{Tiempos}
+
+    \begin{lstlisting}[language=C++]
+        int time = 0;
+        dfs(int u){
+            //previsit
+            pre[u]=time++;
+
+            //visit
+            for(auto v : adj[u]){ ... }
+
+            //postvisit
+            post[u]=time++;
+        }
+    \end{lstlisting}
+
+\end{frame}
+
+
+\subsection{BFS}
+\begin{frame}{BFS}
+    Breath First Search (BFS) es un algoritmo iterativo el cual recorre los nodos por nivel.
+    Es decir visita cada nodo adyacente antes de continuar.
+    Se utiliza una queue como estructura auxiliar.
+
+    Visualizacion: \href{https://www.cs.usfca.edu/~galles/visualization/BFS.html}{\beamergotobutton{Link}}
+
+    Complejidad: O(|V|+|E|)
+
+    \begin{alertblock}{Nota}
+        BFS asegura el camino mas corto de un nodo a otro. Esta idea se profundiza mas adelante.
+    \end{alertblock}
+
+\end{frame}
+
+
+% ----- Connected Components and DFS TREE
+
+\section{Aplicaciones}
+
+\subsection{Componentes Conexos}
+\begin{frame}{Encontrar Componentes \newline Conexos}
+
+    Dado un grafo no dirigido G necesitamos encontrar el numero de componentes conexos.
+    Para resolver el problema se puede utilizar BFS o DFS iterando sobre todos los nodos.
+
+    \begin{itemize}
+        \item Se inicia un recorrido si el nodo no ha sido visitado.
+        \item El algoritmo recorre todo el componente conexo del nodo.
+        \item Se repite hasta visitar todos los nodos.
+    \end{itemize}
+
+\end{frame}
+
+\begin{frame}{Bridges y Articulation Points}
+
+    \begin{itemize}
+        \item \textbf{Bridge:} Una arista que cuando removida incrementa el numero de componentes conexos.
+        \item \textbf{Articulation Point:} Un vertice que cuando removido junto a sus aristas incrementa el numero de componentes conexos.
+    \end{itemize}
+    
+
+    \begin{alertblock}{Nota}
+        Estas definiciones y sus aplicaciones se profundizan en componentes fuertemente conexos.
+    \end{alertblock}
+
+\end{frame}
+
+
+\subsection{DFS Tree}
+\begin{frame}{Clasificacion de Aristas}
+
+
+    \begin{block}{Lema}
+        Para cualquier par de vertices u, v, los intervalos [pre(u), post(u)] y
+        [pre(v), post(v)] son \textbf{anidados} o \textbf{disyuntos}.
+    \end{block}
+
+    \begin{block}{Prueba}
+
+        Cuando DFS visita u este primero visitara todos los nodos alcanzables desde u antes de asignar post(u).
+        Por ende, si v es visitado desde u [pre(v),post(v)] debe estar contenido en u. En el caso de que no se alcanze v antes de asignar
+        post(u) esto significa que los tiempos no se intersecan.
+
+    \end{block}
+
+    Si los intervalos estan anidados podemos concluir que v es decendiente de u.
+
+\end{frame}
+
+\begin{frame}{Clasificacion de aristas}
+    Utilizando los tiempos de entrada y salida podemos clasificar las aristas de un grafo. \newline
+    Dada la arista (u,v) existen en total 4 tipos de aristas:
+
+    \begin{itemize}
+        \item \textbf{Tree Edge:} v es descendiente de u y v ha sido descubierto por primera vez. 
+        \item \textbf{Back Edge:} v es ancestro de u y por ende existe un camino entre el descendiente y el ancestro formando un ciclo.
+    \item \textbf {Forward Edge:} v es descendiente de u y ya se ha visitado con anterioridad v.
+        \item \textbf{Cross Edge:} Los tiempos de v y u son disyuntos.
+    \end{itemize}
+
+
+    \begin{alertblock}{Nota}
+        Los forward y cross edges solo existen en grafos dirigidos.
+    \end{alertblock}
+
+\end{frame}
+
+\begin{frame}{DFS Tree}
+
+    Al aplicar DFS desde un nodo cualquiera teniendo en cuenta solo las aristas que tengan la propiedad de Tree Edges se forma 
+    un subgrafo que asegura que no haya ciclos y solo exista un camino entre cualquier par de nodos. 
+
+    \begin{center}
+        \includegraphics[width=0.5\textwidth]{images/dfstree.png}
+    \end{center}
+
+\end{frame}
+
+
+\end{document}
+
+

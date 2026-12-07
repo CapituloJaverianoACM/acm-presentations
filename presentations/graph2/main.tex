@@ -1,0 +1,515 @@
+% !TEX program = lualatex
+\documentclass{beamer}
+\usepackage{graphicx}
+\usepackage{listings} \usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{datetime}
+\usepackage{fontspec}
+
+\usetheme{ACM}
+
+\newdateformat{monthyeardate}{%
+\monthname[\THEMONTH], \THEYEAR}
+
+\graphicspath{{./images}}
+\title{Graph Theory 2: Conectividad}
+\subtitle{Programación Competitiva}
+\author{Lorenzo Ramirez}
+\institute{Capitulo Javeriano ACM}
+\date{\monthyeardate\today}
+
+\begin{document}
+
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}
+    \frametitle{Table of Contents}
+    \begin{multicols}{2}
+        \tableofcontents
+    \end{multicols}
+\end{frame}
+
+% ------------------------------- Comienzo de las diapositivas -----------------------------------------
+
+% ----- Introduccion
+
+\section{Introduccion}
+
+\subsection{Motivación}
+\begin{frame}{Motivación}
+
+    Encontrar caracteristicas en grafos.
+
+    \begin{itemize}
+        \item Que nodos son alcanzables desde un nodo inicial?  
+        \item Existe alguna dependencia circular en el grafo?
+        \item En que orden puedo recorrer los nodos para respetar sus dependencias?
+        \item Que nodos hacen parte de un grupo mutuamente alcanzable? 
+    \end{itemize}
+
+\end{frame}
+
+\subsection{Conceptos Anteriores}
+\begin{frame}{Conectividad}
+
+    La conectividad de un grafo define si existe un camino entre un par de nodos.
+
+    \vspace{1cm}
+
+    \begin{block}{Teorema}
+        Los vértices de un grafo G no dirigido pueden ser particionados en Componentes
+        conexos (CC) tal que un vértice v es alcanzable desde un vértice w y viceversa,
+        solo si pertenecen al mismo componente conexo.
+    \end{block}
+
+\end{frame}
+
+\begin{frame}{Ciclos}
+
+    Un ciclo en un grafo G es una secuencia de vertices ${v_0, v_1, v_2,...,v_n}$ tal que 
+    $(v_0, v_1), (v_1, v_2),...,(v_n, v_1)$ son aristas.
+
+    \vspace{1cm}
+
+    \begin{center}
+        \includegraphics[width=0.9\textwidth]{ciclos.png}
+    \end{center}
+
+\end{frame}
+
+
+% ----- FloodFill 
+
+\section{Flood Fill}
+
+\subsection{Motivación}
+
+\begin{frame}{Motivacíon}
+
+    Como podemos identificar a que sección pertenece cada celda en un grid?
+
+    \begin{center}
+        \includegraphics[width=8cm, height=5cm, keepaspectratio]{floodfill.png}
+    \end{center}
+
+\end{frame}
+
+
+\subsection{Algoritmo}
+
+\begin{frame}{Flood Fill}
+
+    En un grid o array multidimensional nos interesa visitar o asignar una caracteristica a la region alcanzable desde
+    cierta celda. Esta region es formalmente un componente conexo en el grid.
+    Flood Fill es una algoritmo que cumple esta tarea siendo este una modificacion de un DFS.
+
+    \begin{alertblock}{Nota}
+        El algoritmo tambien puede ser implementado utilizando BFS cuando el tamaño del grid
+        no permita una implementacion recursiva.
+    \end{alertblock}
+
+    \textbf{Complejidad:} $O(nm)$
+
+\end{frame}
+
+\begin{frame}[fragile]{Algoritmo}
+
+    \begin{lstlisting}[language=C++]
+    vector<pair<int,int>> dirs = {{1,0},{-1,0},{0,1},{0,-1}};
+    void floodFill(int x, int y, int numero) {
+        // Verificar limites y que no sea un numero
+        if (not valid(x,y) or wall(grid[x][y])) return;
+
+        // Pintar la celda para evitar visitarla otra vez
+        grid[x][y] = numero;
+
+        // Explorar los cuatro vecinos
+        for (auto [xi,yi] : dirs) {
+            floodFill(x + xi, y +yi, numero);
+        }
+    }
+    \end{lstlisting}
+
+\end{frame}
+
+
+% ----- Ciclos 
+
+\section{Encontrar Ciclos en un Grafo}
+
+\subsection{Ejercicio}
+
+\begin{frame}{Ejercicio}
+
+    Dado el siguiente grafo como podriamos encontrar un ciclo en el?
+
+    \begin{center}
+        \includegraphics[width=0.9\textwidth]{encontrar_ciclos.png}
+    \end{center}
+
+    \pause 
+
+    \begin{alertblock}{Idea}
+        Que sucede si iniciamos un DFS desde A?
+    \end{alertblock}
+\end{frame}
+
+\subsection{Idea Formal}
+\begin{frame}{Back Edges}
+
+    Si consideramos la arista $(u,v)$ y $v$ ya habia 
+    sido visitado antes entonces $v$ es ancestro de $u$
+    siendo esta entonces una arista de tipo \textbf{BackEdge} la cual forma un ciclo.
+    En grafos no dirigidos se debe verificar que $v$ no sea el padre de $u$.
+
+\end{frame}
+
+\subsection{Algoritmo}
+\begin{frame}{Algoritmo}
+
+    Para un grafo dirigidos se plantea el siguiente algoritmo para encontrar un ciclo:
+
+    Se inicializan todos los nodos con color blanco. Se realizara una serie de DFS por cada nodo que sea blanco.
+    \begin{enumerate}
+        \item Asignar color gris al entrar al nodo.
+        \item Asignar color negro al salir del nodo.
+        \item Si en algun momento del recorrido se encuentra un nodo gris hemos encontrado un ciclo.
+    \end{enumerate}
+
+    \begin{block}{Nota}
+        En caso de necesitar reconstruir el ciclo se puede utilizar una estructura auxiliar de ancestros.
+        En el caso de grafos no dirigidos la verificacion se puede hacer con dos estados, la prueba de esto queda como ejercicio
+        para el lector.
+    \end{block}
+
+\end{frame}
+
+% ----- Topological Sort 
+\section{Topological Sort}
+
+\subsection{Motivación}
+\begin{frame}{Ordenamiento}
+
+    Un grafo no dirigido puede representar un conjunto de dependencias entre diferentes nodos.
+
+    \textbf{Ejemplos:}
+    \begin{itemize}
+        \item Pensums de universidades 
+        \item Tareas de un proyecto
+    \end{itemize}
+
+    \textbf{Como podemos entonces recorrer el grafo de forma lineal respetando estas dependencias?}
+
+\end{frame}
+
+\subsection{Ideas Principales}
+
+\begin{frame}{Requisitos}
+
+    \begin{block}{Preposicion}
+        Si un grafo G contiene un ciclo no puede ser linealmente ordenado.
+    \end{block}
+
+    \pause
+
+    \begin{block}{Prueba}
+
+        Supongamos que el grafo G contiene un ciclo y que esta ordenado linealmente.
+        Consideremos el nodo $v_{n}$ donde inicia este ciclo, el siguiente nodo en el orden sera
+        $v_{n+1}$. Sin embargo $v_{n+1}$ tambien estara antes que $v_{n}$ lo cual es una contradiccion.
+
+    \end{block}
+
+    Para poder realizar topological sorting debemos trabajar con \textbf{DAG's}
+    (Grafos Aciclicos Dirigidos)
+
+\end{frame}
+
+\begin{frame}{Idea Principal}
+
+    Consideremos un camino de nodos $ v_{1} \to v_{2} \to \dots \to v_{n} $
+
+    \textbf{Que podemos decir de $v_{n}$?}
+
+    \pause
+
+    $v_{n}$ en algun momento no tendra mas conexiones y encontraremos un \textbf{sink}.
+
+\end{frame}
+
+\begin{frame}{Naive}
+
+    Los sinks por definicion seran los ultimos en el ordenamiento puesto que no saldra ninguna
+    dependencia del vertice.
+
+    \vspace{0.5cm}
+
+    Se puede implementar el siguiente algoritmo con base en esta idea:
+
+    \begin{enumerate}
+        \item Encontrar un Sink.
+        \item Ponerlo al final de la lista de ordenamiento.
+        \item Removerlo del Grafo.
+        \item Continuar hasta no tener mas nodos.
+    \end{enumerate}
+
+    \pause
+
+    \vspace{0.5cm}
+
+    Sin embargo, tener que buscar el camino mas largo por cada nodo es muy lento.
+
+    \textbf{Complejidad:} $O(|V|^2)$
+
+\end{frame}
+
+\subsection{Algoritmo}
+
+\begin{frame}{Observaciones}
+
+    La idea de insertar siempre un sink permite realizar las siguientes observaciones:
+
+    \begin{enumerate}
+        \item Se puede recorrer un camino.
+        \item Cuando uno nodo ha terminado de visitar todos sus posibles caminos actua como un sink.
+    \end{enumerate}
+
+    Estas observaciones se adaptan a la definicion de \textbf{DFS}.
+    Como probamos que lo anterior es correcto?
+
+\end{frame}
+
+\begin{frame}{Teorema}
+
+    \begin{block}{Teorema}
+        Si un grafo $G=(V,E)$ es un DAG, ordenar en orden descendiente por tiempos de salida del DFS
+        produce un ordenamiento del grafo valido. Esto es equivalente a demostrar $\forall$ arista dirigida
+        $(u,v)\in E$  $f(v)<f(u)$.
+    \end{block}
+
+    \begin{block}{Prueba}
+        Consideremos todos los casos cuando $u$ esta siendo explorado:
+        \begin{enumerate}
+            \item $v$ no ha sido explorado
+            \item $v$ esta siendo explorado
+            \item $v$ ya fue explorado
+        \end{enumerate}
+    \end{block}
+
+\end{frame}
+
+\begin{frame}{Prueba de Correctitud}
+
+    \begin{block}{$v$ no ha sido explorado}
+
+        Como $v$ no ha sido explorado esto significa que $(u,v)$ es un \textbf{Tree Edge} y por ende
+        $v$ terminara de ser explorado antes que $u$. 
+
+        $f(v)<f(u)$
+    \end{block}
+
+\end{frame}
+
+\begin{frame}{Prueba de Correctitud}
+
+    \begin{block}{$v$ esta siendo explorado}
+
+        Como $v$ esta siendo explorado esto significa que $v$ es ancestro de $u$ entonces $(u,v)$ es un 
+        \textbf{Back Edge} y forma un ciclo. \rightarrow\leftarrow 
+        
+        \vspace{0.5cm}
+
+        Este caso por lo tanto no es posible.
+    \end{block}
+
+\end{frame}
+
+\begin{frame}{Prueba de Correctitud}
+
+    \begin{block}{$v$ ya fue explorado}
+        Como $v$ ya fue explorado y $u$ esta siendo explorado su tiempo de finalizacion va a ser menor que el de $u$.
+        
+        Por lo tanto  $f(v)<f(u)$
+    \end{block}
+
+\end{frame}
+
+\begin{frame}{Algoritmo}
+
+    El algoritmo de Topological sort ordena un DAG linealmente insertando
+    los nodos en postorden durante el DFS de manera reversa.
+
+
+    \begin{center}
+        Visualizacion del Algoritmo: \href{http://cs.usfca.edu/~galles/visualization/TopoSortDFS.html}{\beamergotobutton{Link}}
+    \end{center}
+
+    \textbf{Complejidad:} $O(|V|+|E|)$
+
+\end{frame}
+
+%----- SCC 
+
+\section{Strongly Connected Components (SCC)}
+\subsection{Definición}
+\begin{frame}{Definición}
+
+    En grafos dirigidos no es posible definir componentes conexos puesto que
+    la existencia de una arista del nodo $v$ a $u$ no implica la existencia
+    de una arista o camino de $u$ a $v$.
+
+    \begin{block}{Definición}
+        Para un grafo $G = (V,E)$ un subconjunto de vertices $C$ se considera un componente 
+        fuertemente conexo (SCC) si para todo $u,v \in C$ existe un camino de $u$ a $v$ y de $v$ a $u$.
+    \end{block}
+
+\end{frame}
+
+\begin{frame}{Definición}
+
+    Un grafo puede ser particionado entre sus \textbf{SCC}.
+
+    \begin{center}
+        \includegraphics[width=0.9\textwidth]{scc.png}
+    \end{center}
+
+\end{frame}
+
+\subsection{Metagrafos}
+\begin{frame}{Metagrafos}
+
+    Un metagrafo o grafo condensado es un grafo cuyos vertices son sus respectivos SCC y las conexiones
+    entre los distintos SCC.
+
+    \begin{center}
+        \includegraphics[width=0.9\textwidth]{metagrafo.png}
+    \end{center}
+
+    \begin{alertblock}{Ejercicio}
+        Demostrar que el \textbf{metagrafo} de un grafo no dirigido es un grafo aciclico dirigido (DAG).
+    \end{alertblock}
+
+\end{frame}
+
+\subsection{Observaciones Iniciales}
+
+\begin{frame}{Observaciones Iniciales}
+
+    \centering \textbf{Que sucede si ya tuveriamos el DAG formado?}
+
+    \begin{center}
+        \includegraphics[width=0.9\textwidth]{metagrafo.png}
+    \end{center}
+
+    \pause
+
+    \begin{itemize}
+        \item Al tener el ultimo SCC podemos recorrer todos los vertices de este sin tener el riesgo de salirnos a otro.
+            Esto es posible gracias a que el ultimo SCC del metagrafo es un \textbf{Sink}.
+    \end{itemize}
+
+    \pause
+
+    \textbf{El problema radica en como encontrar sinks eficientemente?}
+
+\end{frame}
+
+\subsection{Encontrar Sinks}
+
+\begin{frame}{Notacion}
+
+    Sea $C$ un componente fuertemente conexo.
+
+    Definimos la siguiente notacion:
+    \begin{itemize}
+        \item Sea $t_f[C]$ el tiempo maximo de salida $t_f[v]$ $\forall v \in C$.
+        \item Sea $t_i[C]$ el tiempo minimo de entrada $t_i[v]$ $\forall v \in C$.
+    \end{itemize}
+
+\end{frame}
+
+\begin{frame}{Teorema}
+
+    \begin{block}{Teorema}
+        Sean $C$ y $C^{\prime}$ diferentes SCC's donde existe una arista entre $C$ y $C^{\prime}$. 
+
+        Entonces $t_f[C]>t_f[C^{\prime}]$
+    \end{block}
+
+    \begin{block}{Prueba}
+        Procedemos bajo dos casos:
+
+        \begin{itemize}
+            \item Exploramos $C$ antes de explorar $C^{\prime}$.
+            \item Exploramos $C^{\prime}$ antes de explorar $C$.
+        \end{itemize}
+
+    \end{block}
+
+\end{frame}
+
+\begin{frame}{Prueba}
+    \begin{block}{Exploramos $C$}
+
+        Como existe una arista entre $C$ y $C^{\prime}$ el DFS explorara todo $C^{\prime}$ antes de hacer backtracking a $C$.
+        Esto se cumple debido a que el metagrafo es un DAG y por ende no existe manera de ir de $C^{\prime}$ a $C$.
+
+        Entonces $t_f[C]>t_f[C^{\prime}]$
+    \end{block}
+
+    \begin{block}{Exploramos $C^{\prime}$}
+        Bajo la misma idea al existir una arista entre $C$ y $C^{\prime}$, al estar explorando $C^{\prime}$ primero tendremos que terminar
+        de explorarlo antes de explorar $C$.
+
+        Entonces $t_f[C]>t_f[C^{\prime}]$
+    \end{block}
+\end{frame}
+
+
+\begin{frame}{Utilidad del teorema}
+
+    Que podemos decir del $C$ con mayor $t_f$?
+
+    \pause
+
+    El $C$ con mayor $t_f$ es un source. No necesitabamos un sink?
+
+
+\end{frame}
+
+\begin{frame}{Grafo Reverso}
+
+    A pesar de no poder encontrar sinks lo que podemos tomar es el grafo reverso. Notese que en el grafo reverso $G^T$ 
+    los sources se vuelven sinks.
+
+    \begin{center}
+        \includegraphics[width=0.9\textwidth]{reverso.png}
+    \end{center}
+
+\end{frame}
+
+\subsection{Algoritmo}
+
+\begin{frame}{Algoritmo}
+
+    El algoritmo de \textbf{Kosaraju} permite encontrar las componentes fuertemente conexas (SCC) de un grafo dirigido mediante dos recorridos DFS:
+
+    \begin{enumerate}
+        \item Primer recorrido: Se ejecuta un DFS sobre el grafo original y se almacenan los vértices según su tiempo de finalización (posorden).
+        \item Segundo recorrido: Se invierte el sentido de todas las aristas del grafo para obtener su grafo reverso. 
+            Luego, se ejecuta un DFS sobre este grafo, procesando los vértices en orden decreciente de sus tiempos de finalización obtenidos en el primer recorrido.
+    \end{enumerate}
+
+    Cada DFS iniciado durante el segundo recorrido identifica exactamente una componente fuertemente conexa. 
+    Se repite el proceso hasta visitar todos los vértices.
+
+    \textbf{Complejidad:} $O(|V|+|E|)$
+
+\end{frame}
+
+
+\end{document}
+

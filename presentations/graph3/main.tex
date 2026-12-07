@@ -1,0 +1,408 @@
+% !TEX program = lualatex
+\documentclass{beamer}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{datetime}
+\usepackage{fontspec}
+
+\usetheme{ACM}
+
+\newdateformat{monthyeardate}{%
+\monthname[\THEMONTH], \THEYEAR}
+
+\graphicspath{{./images}}
+\title{Graph Theory 3: Shortest Paths}
+\subtitle{Programación Competitiva}
+\author{Lorenzo Ramirez Calderon}
+\institute{Capitulo Javeriano ACM}
+\date{\monthyeardate\today}
+
+
+\begin{document}
+
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}
+    \frametitle{Table of Contents}
+    \begin{multicols}{2}
+        \tableofcontents
+    \end{multicols}
+\end{frame}
+
+% ------------------------------- Comienzo de las diapositivas -----------------------------------------
+
+% ----- Introduccion
+
+\section{Introducción}
+
+\subsection{Motivacion}
+
+\begin{frame}{Motivacion}
+
+    Encontrar la ruta mas eficiente entre cualquier par de nodos.
+
+    \begin{itemize}
+        \item Rutas de GPS
+        \item Diseño de Circuitos
+        \item Enrutamiendo de Paquetes de Datos
+    \end{itemize}
+        
+\end{frame}
+
+\subsection{Concepto}
+\begin{frame}{Concepto}
+
+    ¿Que sucede cuando recorrer una arista tiene mayor costo que otras?
+
+    \begin{itemize}
+        \item Tiempo de viaje al tomar dos calles diferentes.
+        \item Latencia al enviar un paquete de datos entre un servidor o otro.
+    \end{itemize}
+
+\end{frame}
+
+
+\subsection{Terminologia}
+
+\begin{frame}{Pesos en Aristas}
+
+    El peso en una arista es un valor numerico asociado a la arista el cual representa el costo de utilizarla en el recorrido.
+    Un grafo que contiene aristas con peso se conoce como grafo ponderado.
+
+    \begin{center}
+        \includegraphics[width=0.7\textwidth]{images/grafoPonderado.png}
+    \end{center}
+
+\end{frame}
+
+
+% ----- Algoritmos
+
+\section{Algoritmos}
+\subsection{Grafos No Ponderados}
+
+\begin{frame}{Grafos No Ponderado}
+    En Grafos no ponderados para encontrar el camino mas corto se necesita utilizar el menor numero de aristas.
+    BFS al recorrer los nodos por nivel asegura que cuando se alcance el nodo deseado este haya sido
+    en el menor numero de aristas posibles.
+\end{frame}
+
+\subsection{Djikstra (Dense)}
+
+\begin{frame}{Djikstra (Dense)}
+    El algortimo de Djikstra permite encontrar en un grafo con pesos no negativos el camino mas corto desde un nodo 
+    inicial $s$ hasta los demas nodos del grafo. 
+    \newline \newline
+    La version de este algoritmo es de complejidad $O(V^2+E)$ ideal para grafos densos.
+
+    \begin{alertblock}{Recordatorio}
+        Un grafo es denso cuando $ |E| \approx |V|^2$
+    \end{alertblock}
+
+\end{frame}
+
+\begin{frame}{Demostracion de Correctitud}
+
+    \begin{block}{Notacion}
+
+        \begin{itemize}
+            \item $d(u)$ = la distancia computada por el algoritmo entre el nodo de origen $s$ y $u$
+            \item $l(u)$ = la distancia minima real entre el nodo de origen $s$ y $u$
+        \end{itemize}
+
+    \end{block}
+
+\end{frame}
+
+\begin{frame}{Demostracion de Correctitud}
+
+    Djikstra basa su correctitud bajo la siguiente preposicion:
+
+    \begin{block}{Preposicion}
+        Denotese el conjunto $R$ como un conjunto de nodos que en el momento en el que el nodo $u$
+            va a ser insertado en $R$, $d(u)$ es la menor distancia $\forall nodo\notin R$ y $d(u)=l(u)$.
+    \end{block}
+
+\end{frame}
+
+\begin{frame}{Prueba por Contradiccion}
+
+    Supongamos que la preposicion es falsa, entonces: \newline
+
+    Existen algunos nodos $u$ que cuando fueron incluidos en $R$ $d(u)>l(u)$. Denotese $x$ como el primer nodo insertado en $R$
+    que cumple que $d(x) > l(x)$.
+
+\end{frame}
+
+\begin{frame}{Prueba por Contradiccion}
+
+    \textbf{Denotese:}
+    \begin{itemize}
+        \item $P$ = El camino real mas corto desde $s$ hasta $x$ este puede ser dividido entre $P_1$ y $P_2$.
+        \item $P_1$ = Camino que solo consiste de nodos\in $R$.
+        \item $P_2$ = Resto de nodos que componen el camino hasta $x$.
+        \item $q$ = Ultimo nodo tal que $q\in P_1$.
+        \item $p$ = Primer nodo tal que $p\in P_2$.
+    \end{itemize}
+
+    \begin{center}
+        \includegraphics[width=0.5\textwidth]{images/demostracion.png}
+    \end{center}
+
+\end{frame}
+
+\begin{frame}{Observaciones Clave}
+
+    \textbf{Notese:}\newline
+    $q$ fue incluido antes que $x$ entonces:
+    \begin{align}
+        d(q) &= l(q) \\
+        l(p) &= l(q) + costo(p,q) \\
+        d(p) &= d(q) + costo(p,q) \\
+        \therefore d(p) &= l(p)
+    \end{align}
+
+    Como el camino de $s$ a $p$ es un subcamino del camino de $s$ a $x$:
+    \begin{equation}
+        l(p)\le l(x)
+    \end{equation}
+    Como $x$ es insertado antes que $p$ entonces:
+    \begin{equation}
+        d(x)\le d(p)
+    \end{equation}
+
+\end{frame}
+
+\begin{frame}{Contradiccion}
+
+    Por la definicion inicial de $x$ y las ecuaciones (4) y (5):
+    \[ d(p)=l(p)\le l(x)\le d(x) \]
+
+    Tomando en cuenta la ecuacion (6):
+    \[ d(p)\le d(x)\]
+
+    Ambas desigualdades solo se cumplen cuando:
+    \[ d(p)=d(x) \implies  l(x)=d(x)  \]
+
+    El resultado es una contradiccion a nuestra suposicion inicial de $d(x)>l(x)$ y por lo tanto:
+    \[ d(u)=l(u) \forall u\in R \]
+
+\end{frame}
+
+\begin{frame}{Algoritmo}
+
+    Basandonos en la Preposicion anterior realizamos por |V| iteraciones:
+    \begin{enumerate}
+        \item Seleccionar nodo no visitado con menor $d(v)$.
+        \item Por la prueba anterior su distancia no puede ser mejorada entonces lo marcamos como visitado. 
+        \item Recorrer las aristas adyacentes al nodo de la forma (to,len) intentando minimizar su distancia:
+            \[ d(to) = min(d(to), d(to)+len)] \]
+    \end{enumerate}
+
+    \begin{alertblock}{Notas}
+        \begin{itemize}
+            \item En este caso $to$ se refiere al vertice adyacente al nodo siendo visitado y $len$ el peso de la arista.
+            \item Por definicion para cada $d(v)$ diferente de $s$ se inicializa $d[v]=00$.
+        \end{itemize}
+    \end{alertblock}
+
+\end{frame}
+
+
+\subsection{Djikstra (Sparse)}
+
+\begin{frame}{Djikstra (Sparse)}
+
+    Para grafos dispersos (|V| \approx |E|) la complejidad de $O(V^2+E)$ puede resultar en mucho tiempo de ejecucion.
+    El problema radica en la busqueda del siguiente vertice el cual tiene complejidad de $O(V)$. Sin embargo, existen estructuras
+    auxiliares como set y priority queue que reducen este tiempo a $O(\log V)$. \newline
+
+    Utilizando estas estructuras se reduce la complejidad del algoritmo a $O(E\log V)$.
+
+\end{frame}
+
+\subsection{Bellman-Ford}
+
+\begin{frame}{Bellman-ford}
+
+    En la presencia de aristas negativas la afirmacion principal de Djikstra no puede ser asegurada, puesto que pueden existir
+    aristas negativas no descubiertas que reduzcan la distancia a un nodo ya marcado como visitado. El algoritmo Bellman Ford 
+    permite encontrar el camino mas corto en un grafo desde un nodo inicial $s$ siempre y cuando este no tenga ciclos negativos.
+
+    \begin{alertblock}{Nota}
+
+        Un ciclo negativo se denota como aquel ciclo cuyas suma de pesos es negativa.
+
+    \end{alertblock}
+
+\end{frame}
+
+\begin{frame}{Algoritmo}
+
+    El algoritmo consiste de varias iteraciones donde en cada una se verificaran todas las aristas.
+
+    Mas especificamente para cada arista $(a,b)$ con pesos $c$ buscaremos minimizar $d[b]$:
+    \[ d[b]= min(d[b], d[a]+c) \]
+
+    \textbf{¿Cuantas iteraciones necesitamos para asegurar el camino mas corto?}
+
+\end{frame}
+
+\begin{frame}{Prueba}
+
+    \textbf{Preposicion:} Se necesitan $i$ iteraciones para encontrar los caminos mas cortos en el grafo con a lo sumo $i$ aristas. \newline
+
+    Considere el camino mas corto desde $s$ hasta un nodo a $(p_0= s, p_1, p_2, \ldots, p_i=a)$. En la primera iteracion el algoritmo verificara
+    la arista $(p_0, p_1)$ caculando la distancia correcta hasta $p_1$. Esto sucede iterativamente hasta llegar a la arista $p_i$.
+    
+\end{frame}
+
+\begin{frame}{Observaciones}
+
+    \begin{itemize}
+        \item Para un grafo de $n$ vertices se necesitan a lo sumo $n-1$ iteraciones.
+        \item Con base en la anterior observacion si se reliza una iteracion $n$ y 
+            en ella se minimiza una arista significa que existe un ciclo negativo.
+        \item El algoritmo tiene una complejidad de $O(VE)$.
+    \end{itemize}
+
+\end{frame}
+
+\subsection{Shortest Path Faster Algorithm (SPFA)}
+\begin{frame}{Shortest Path Faster Algorithm}
+
+    Optimiza el algoritmo Bellman-Ford al notar que solo se deben reiterar aquellos vertices cuyas distancias hayan sido actualizadas.
+    Para evitar ciclos negativos se debe revisar que un nodo no haya sido actualizado $n$ veces. \newline
+
+    \textbf{Complejidad: }$O(E)$ en un caso promedio. Sin embargo, existen contraejemplos donde mantiene la misma complejidad que Bellman-Ford.
+
+\end{frame}
+
+\subsection{Floyd-Warshall}
+\begin{frame}{Floyd-Warshall}
+
+    Floyd-Warshall a diferencia de los anteriores algoritmos permite calcular el camino mas corto entre cualquier par de nodos
+    del Grafo soportando aristas negativas mas no ciclos negativos. 
+
+\end{frame}
+
+\begin{frame}{Idea Naive}
+
+    Realizar Bellman-Ford en cada uno de las aristas esto implicaria en una complejidad de $O(V^2E)$. En grafos densos
+    donde $|E|=|V|^2$ esta complejidad se incrementa hasta $O(V^4)$. \newline
+
+    \pause
+
+    Este planteamiento termina computando caminos mas de una vez. Lo anterior es un indicio para 
+    una solucion a traves de Programacion Dinamica (DP).
+    
+\end{frame}
+
+\begin{frame}{Notacion}
+
+    \begin{itemize}
+        \item $P_{ij}$ = camino mas corto entre los nodos $i$ y $j$.
+        \item $d(i,j)$ = distancia del camino mas corto entre los nodos $i$ y $j$.
+    \end{itemize}
+
+    Ademas definimos un \textbf{nodo intermedio} como un nodo $k$ dado un camino $P_{ij} = {v_1,v_2, \ldots, v_n}$ tal que
+    $v_2 \le x \le v_{n-1}$
+
+
+\end{frame}
+
+\begin{frame}{Identificacion de DP}
+
+    El problema de encontrar $P_{ij}$ en un grafo G puede dividirse en un subproblema mas pequeño a traves de sub-caminos.
+    El camino $P_{ij}$ se puede escribir como la union de dos subcaminos para \forall nodo intermedio $k$ en $P_{ij}$:
+    \[ P_{ij} = P_{ik}\cup P_{kj} \implies d(i,j) = d(i,k) + d(k,j)\]
+
+    Entonces $d(i,k)$ puede ser utilizado para calcular cualquier $d(i,j)$ cuyo $P_{ij}$ atraviese $k$ siendo entonces este un calculo
+    sobrelapado que puede ser guardado y despues consultado cuando se necesite.
+
+\end{frame}
+
+\begin{frame}{Planteamiento DP}
+
+    \textbf{Estado} \newline
+    Una manera inutitiva de obtener el subproblema independiente es restringir en cada iteracion que vertices se pueden utilizar.
+    Dados los vertices V=\{1,2, \ldots, n\} y 0 \le k \le n definimos el estado como:
+    $d_k(i,j)$ = distancia del camino mas corto entre $i$ y $j$ cuyo $P_{ij}$ solo utilice como vertices intermedios \{1,2,\ldots,k\}
+
+\end{frame}
+
+\begin{frame}{Planteamiento DP}
+
+    \textbf{Caso Base} \newline
+    Cuando $k=0$ no se puede usar ningun nodo intermedio por ende las distancias para cualquier $P_{ij}$ ya estan definidas:
+    \[
+        d_0(i,j) =
+        \begin{cases}
+            0 & \text{si } i = j \\
+            w(i,j) & \text{si existe arista entre } i \text{ y } j \\
+            \infty & \text{en otro caso}
+        \end{cases}
+    \]
+
+
+\end{frame}
+
+\begin{frame}{Planteamiento DP}
+
+    \textbf{Transicion} \newline
+
+    Consideremos la fase $k$ donde queremos computar $d_k(i,j$ es decir queremos buscar la distancia mas corta entre $i$ y $j$ usando
+    solo los nodos \{1,2 \ldots, k \}. Para construir $P_{ij} $ tenemos dos casos:
+
+    \begin{enumerate}
+        \item El camino mas corto usando los nodos hasta $k$ coincide con el camino mas corto usando los nodos hasta $k-1$, es decir 
+            $k$ no mejora el camino y por ende $d_k(i,j)$ no cambia.
+        \item $k$ si mejora el camino y se incluye en $P_{ij}$ por ende para construir la distancia usamos la definicion anterior de union de 
+            sub caminos considerando que $P_{ik}$ y $P_{kj}$ solo utilizan hasta $k-1$ nodos: $d_k(i,j)=d_{k-1}(i,k) + d_{k-1}(k,j)$
+    \end{enumerate}
+    Ambos casos se ven resumidos en la siguiente transicion:
+    \[d_k(i,k) = min(d_{k-1}(i,j), d_{k-1}(i,k) + d_{k-1}(k,j)) \]
+    
+\end{frame}
+
+\begin{frame}{Algoritmo}
+
+    Para un grafo G iteramos sobre cada vertice k\in G:
+
+    \begin{enumerate}
+        \item Recorremos cada $d(i,j)$
+        \item Verificamos si la distancia entre $i$ y $j$ puede ser mejorada utilizando el nodo $k$:
+            \[ d(i,j) = min(d(i,j), d(i,k)+d(k,j))] \]
+    \end{enumerate}
+
+    \textbf{Complejidad: }$O(V^3)$
+
+\end{frame}
+
+\section{Recomendaciones y Herramientas}
+\begin{frame}{Recomendaciones y \newline Herramientas}
+
+    Las implementaciones de los algoritmos estan ampliamente documentadas en diferentes fuentes. Sin embargo, lo mas importante
+    es entender el concepto y casos de uso para cada uno de estos algoritmos.
+
+    \begin{center}
+        Visualizacion Djikstra: \href{https://www.cs.usfca.edu/~galles/visualization/Dijkstra.html}{\beamergotobutton{Link}}
+    \end{center}
+
+    \begin{center}
+        Visualizacion Bellman-Ford: \href{https://algorithms.discrete.ma.tum.de/graph-algorithms/spp-bellman-ford/index_en.html}{\beamergotobutton{Link}}
+    \end{center}
+
+    \begin{center}
+        Visualizacion Floyd-Warshall: \href{https://www.cs.usfca.edu/~galles/visualization/Floyd.html}{\beamergotobutton{Link}}
+    \end{center}
+
+\end{frame}
+
+\end{document}
+
