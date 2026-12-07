@@ -1,1 +1,123 @@
-# acm-presentations
+# ACM Presentations
+
+Docker-based environment for creating and compiling LaTeX Beamer presentations used by the ACM Javeriana Student Chapter. This project provides a consistent compilation environment with shared themes and fonts, eliminating the need to install LaTeX locally.
+
+## **Prerequisites**
+
+Before using this project, ensure you have the following installed:
+
+- [Docker](https://www.docker.com/) (Required for building and running the compilation environment)
+- [Docker Compose](https://docs.docker.com/compose/) (Required for managing the compilation service)
+- [Git](https://git-scm.com/) (For cloning the repository)
+
+
+## **Installation**
+
+### **1. Clone the repository**
+
+```sh
+git clone https://github.com/CapituloJaverianoACM/acm-presentations.git
+cd acm-presentations
+```
+
+### **2. Build the Docker image**
+
+```sh
+docker compose build
+```
+The initial build may take several minutes.
+
+### **3. Compile the presentations**
+
+```sh
+docker compose run --rm compile 
+```
+
+This command will automatically compile all presentations containing a `main.tex` file inside the `presentations/` directory.
+
+The generated PDF files will be available in the `pdfs/` directory.
+
+## **Creating a New Presentation**
+
+### **1. Create a new directory**
+
+Inside the `presentations/` directory, create a folder for your presentation by copying the template:
+
+```sh
+cp -r template MyPresentation
+```
+
+### **2. Write the presentation**
+
+The ACM Beamer theme provides a consistent visual identity including:
+
+- **Title page:** Predefined layout with the ACM logo, title, subtitle, institute, author, and date.
+- **Slide layout:** Custom frame titles, decorative blue sidebar, ACM logo, and automatic slide numbering.
+- **Typography:** BCLiguria and Montserrat fonts, with serif fonts for mathematical expressions.
+- **Color palette:** Predefined ACM colors available throughout the presentation.
+- **Code snippets:** Syntax highlighting using the `listings` package.
+- **Lists:** Custom styling for ordered and unordered lists.
+- **Blocks:** Styled `block` and `alertblock` environments for highlighting definitions, concepts, and important information.
+- **Table of contents:** Numbered sections and subsections, with automatic two-column overview slides at the beginning of each subsection.
+
+You can also include standard LaTeX and Beamer elements.
+
+Place any additional images required by your presentation inside its `images/` directory.
+
+For inspiration and examples, explore the existing presentations in the `presentations/` directory. They can serve as a starting point for new presentations, helping you maintain a consistent structure and style.
+
+### **3. Compile the presentation**
+
+```sh
+docker compose run --rm compile 
+```
+The generated PDF will be available at:
+
+```text
+pdfs/MyPresentation.pdf
+```
+The output filename is determined by the name of the presentation directory.
+
+## **Shared Resources**
+
+All presentations use the resources located in the `shared/` directory:
+
+- `beamerthemeACM.sty`: Custom ACM Beamer theme.
+- `BCLiguria.otf`: Custom font used by the theme.
+
+The Montserrat font is installed directly in the Docker image.
+
+Changes to shared resources are automatically reflected the next time the presentations are compiled, without rebuilding the Docker image.
+
+## **Updating the Environment**
+
+If you modify the `Dockerfile`, update the LaTeX dependencies, or change the compilation script, rebuild the Docker image:
+
+```sh
+docker compose build
+```
+
+There is no need to rebuild the image when modifying:
+
+- LaTeX source files.
+- Presentation images.
+- Shared fonts.
+- The ACM Beamer theme.
+- Presentation directories.
+
+Simply run the compilation command again.
+
+## **Troubleshooting**
+
+If a LaTeX package is missing, add the corresponding Fedora package to the `Dockerfile` and rebuild the image.
+
+If a presentation fails to compile, check the terminal output for LaTeX errors.
+
+## **Uninstall**
+
+To remove the Docker service and its locally built image, run:
+
+```sh
+docker compose down --rmi local
+```
+
