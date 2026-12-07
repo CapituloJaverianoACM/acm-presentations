@@ -1,0 +1,7 @@
+services:
+  compile:
+    build: .
+    volumes:
+      - ./presentations:/presentations:ro
+      - ./shared:/shared:ro
+      - ./pdfs:/pdfs
