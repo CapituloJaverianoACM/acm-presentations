@@ -1,0 +1,189 @@
+% FONTS
+\newfontfamily\acmtitle[
+  Path=/shared/,
+  BoldFont={BCLiguria.otf},
+  BoldFeatures={FakeBold=1.5}
+]{BCLiguria.otf}
+\newfontfamily\montserrat{Montserrat}
+
+% Change Math font
+\usefonttheme[onlymath]{serif}
+
+% Configuración de colores
+\definecolor{azul_niebla}{RGB}{221, 229, 248}
+\definecolor{azul_crayon}{RGB}{58, 117, 255}
+\definecolor{azul_electrico}{RGB}{0, 74, 245}
+\definecolor{azul_ultramar}{RGB}{2, 41, 131}
+\definecolor{azul_noche}{RGB}{0, 8, 27}
+
+% VS2017 C++ color scheme
+\definecolor{clr-background}{RGB}{255,255,255}
+\definecolor{clr-text}{RGB}{0,0,0}
+\definecolor{clr-string}{RGB}{163,21,21}
+\definecolor{clr-namespace}{RGB}{0,0,0}
+\definecolor{clr-preprocessor}{RGB}{128,128,128}
+\definecolor{clr-keyword}{RGB}{0,0,255}
+\definecolor{clr-type}{RGB}{43,145,175}
+\definecolor{clr-variable}{RGB}{0,0,0}
+\definecolor{clr-constant}{RGB}{111,0,138} % macro color
+\definecolor{clr-comment}{RGB}{0,128,0}
+
+% fuente personalizada
+
+% Code color style
+\lstdefinestyle{mystyle}{  
+    commentstyle=\color{clr-comment},
+    keywordstyle=\color{clr-keyword},
+    numberstyle=\tiny\color{clr-preprocessor},
+    stringstyle=\color{clr-string},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                             
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+\lstset{style=mystyle}
+
+% Configurar la paleta de colores
+\setbeamercolor{title}{fg=azul_noche}
+\setbeamercolor{frametitle}{fg=azul_noche}
+\setbeamercolor{subtitle}{fg=azul_electrico}
+\setbeamercolor{black}{fg=black}
+\setbeamercolor{institute}{fg=azul_electrico}
+
+% Configurar fuentes con tamaños más apropiados
+\setbeamerfont{title}{size=\huge, series=\bfseries, family=\acmtitle}
+\setbeamerfont{subtitle}{size=\large,series=\bfseries, family=\montserrat}
+\setbeamerfont{author}{size=\normalsize, series=\bfseries}
+\setbeamerfont{institute}{size=\normalsize}
+\setbeamerfont{date}{size=\normalsize}
+\setbeamerfont{frametitle}{size=\LARGE, series=\bfseries, family=\acmtitle}
+
+
+% Plantilla para la página de título
+\setbeamertemplate{title page}{
+    % Logo en la esquina superior derecha usando textpos
+    \begin{textblock*}{12.8cm}(0cm,2.7cm)
+    \centering
+        \includegraphics[width=5cm]{images/ACM.png}
+    \end{textblock*}
+    
+    % Título principal con línea amarilla debajo
+    \begin{textblock*}{12.8cm}(0cm, 1cm)
+    \centering
+        \settowidth{\dimen0}{\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle}
+        
+        \usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par
+        
+        \vspace{-0.6cm}
+        % Línea amarilla decorativa
+        \textcolor{azul_electrico}{\rule{\dimen0}{3pt}}
+    \end{textblock*}
+    
+    \vspace{1cm}
+    
+    % Subtítulo
+    \begin{textblock*}{12.8cm}(0cm, 6cm)
+    \centering
+        \usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par
+        \vspace{0.1cm}
+        \usebeamerfont{subtitle}\usebeamercolor[fg]{institute}\insertinstitute\par
+        \vspace{0.5cm}
+    
+        \usebeamerfont{author}\usebeamercolor[fg]{black}\insertauthor\par
+        \vspace{0.1cm}
+        \usebeamerfont{date}\usebeamercolor[fg]{black}\insertdate
+    \end{textblock*}
+}
+
+% -------------------------------- FRAMES NORMALES ------------------------------------------
+
+\AtBeginSubsection[
+  {\frame<beamer>{\frametitle{Sección}  
+  \begin{multicols}{2}
+    \tableofcontents[currentsection,currentsubsection]\end{multicols}}}%
+]
+{
+  \frame<beamer>{
+    \frametitle{Sección}
+    \begin{multicols}{2}
+        \tableofcontents[currentsection,currentsubsection]    
+    \end{multicols}
+    }
+}
+
+% Opcion 2
+\setbeamertemplate{frametitle}{
+    % Barra lateral azul ultramar
+    \begin{textblock*}{0.3cm}(0cm,0cm)
+        \textcolor{azul_ultramar}{\rule{0.3cm}{\paperheight}}
+    \end{textblock*}
+    \begin{textblock*}{4cm}(10.5cm,0.6cm)
+    \includegraphics[width=1.6cm]{ACM.png}
+\end{textblock*}
+    \begin{flushleft}
+        \usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle
+        
+        \vspace{-0.6cm}
+        \settowidth{\dimen0}{\usebeamerfont{frametitle}\insertframetitle}
+        \textcolor{azul_ultramar}{\rule{\dimen0}{2pt}}
+    \end{flushleft}
+}
+
+\addtobeamertemplate{navigation symbols}{}{%
+    \usebeamerfont{footline}%
+    \usebeamercolor[fg]{footline}%
+    \hspace{1em}%
+    \insertframenumber/\inserttotalframenumber
+}
+
+
+% Ajustar márgenes del contenido para respetar la barra lateral
+\setbeamersize{text margin left=1cm}
+\setbeamersize{text margin right=0.8cm}
+
+% Eliminar elementos de navegación
+\setbeamertemplate{headline}{}
+
+% Estilo para listas (bullets en azul eléctrico)
+\setbeamercolor{itemize item}{fg=azul_electrico}
+\setbeamercolor{itemize subitem}{fg=azul_ultramar}
+\setbeamercolor{enumerate item}{fg=azul_electrico}
+
+% Colores para bloques y cajas
+\setbeamercolor{block title}{bg=azul_ultramar,fg=white}
+\setbeamercolor{block body}{bg=azul_niebla,fg=azul_noche}
+\setbeamercolor{block title alerted}{bg=azul_electrico,fg=white}
+\setbeamercolor{block body alerted}{bg=azul_niebla,fg=azul_noche}
+
+
+% Estilo para tablas de contenidos con numerales
+\setbeamercolor{section in toc}{fg=azul_electrico}
+\setbeamercolor{subsection in toc}{fg=black}
+
+% Configurar numerales en tabla de contenidos
+\setbeamertemplate{section in toc}[sections numbered]
+\setbeamertemplate{subsection in toc}[subsections numbered]
+
+% Personalizar el estilo de los numerales
+\setbeamertemplate{section in toc}{%
+  \inserttocsectionnumber.~\inserttocsection\par
+}
+
+\setbeamertemplate{subsection in toc}{%
+  \hspace{1.2em}{\color{azul_ultramar}\inserttocsectionnumber.\inserttocsubsectionnumber}~\inserttocsubsection\par
+}
+
+% Configurar espaciado entre elementos del TOC
+\setbeamertemplate{section in toc shaded}[default][50]
+\setbeamertemplate{subsection in toc shaded}[default][50]
+
+% Requerir paquetes necesarios
+\RequirePackage[absolute,overlay]{textpos}
+\RequirePackage{multicol}
+\RequirePackage{listings}
+\RequirePackage{fontspec}

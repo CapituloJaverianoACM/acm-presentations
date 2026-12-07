@@ -1,0 +1,41 @@
+% !TEX program = lualatex
+\documentclass{beamer}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{datetime}
+\usepackage{fontspec}
+
+\usetheme{ACM}
+
+\newdateformat{monthyeardate}{%
+  \monthname[\THEMONTH], \THEYEAR}
+
+\graphicspath{{./images}}
+\title{Plantilla}
+\subtitle{Programación competitiva}
+\author{Sebastian Galindo}
+\institute{Capitulo Javeriano ACM}
+\date{\monthyeardate\today}
+
+
+
+\begin{document}
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+\begin{frame}
+\frametitle{Table of Contents}
+\begin{multicols}{2}
+    \tableofcontents
+\end{multicols}
+\end{frame}
+
+% ------------------------------- Comienzo de las diapositivas -----------------------------------------
+
+\end{document}
+
