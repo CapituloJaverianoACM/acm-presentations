@@ -44,6 +44,15 @@ If the image does not exist yet, it is built automatically. This command will au
 
 The generated PDF files will be available in the `pdfs/` directory.
 
+To compile only specific presentations, pass their directory names:
+
+```sh
+./run.sh compile graph1
+./run.sh compile graph2 template
+```
+
+If a name does not match a directory with a `main.tex`, an error is shown, the remaining presentations are still compiled, and the script exits with a non-zero status.
+
 ## **Creating a New Presentation**
 
 ### **1. Create a new directory**
@@ -76,7 +85,7 @@ For inspiration and examples, explore the existing presentations in the `present
 ### **3. Compile the presentation**
 
 ```sh
-./run.sh
+./run.sh compile MyPresentation
 ```
 The generated PDF will be available at:
 

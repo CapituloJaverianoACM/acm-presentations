@@ -2,9 +2,10 @@
 # Build the Docker image and compile the presentations.
 #
 # Usage:
-#   ./run.sh            Compile all presentations (builds the image if missing)
-#   ./run.sh build      (Re)build the Docker image
-#   ./run.sh clean      Remove the Docker image
+#   ./run.sh                      Compile all presentations (builds the image if missing)
+#   ./run.sh compile [NAME...]    Compile only the given presentations, e.g. ./run.sh compile graph1 graph2
+#   ./run.sh build                (Re)build the Docker image
+#   ./run.sh clean                Remove the Docker image
 #
 # Configuration is read from .env (see .env.example).
 set -euo pipefail
@@ -50,13 +51,16 @@ compile() {
         -v "$presentations:/presentations:ro" \
         -v "$shared:/shared:ro" \
         -v "$pdfs:/pdfs" \
-        "$IMAGE_NAME"
+        "$IMAGE_NAME" "$@"
 }
 
-case "${1:-compile}" in
-    compile) compile ;;
+cmd="${1:-compile}"
+[ "$#" -gt 0 ] && shift
+
+case "$cmd" in
+    compile) compile "$@" ;;
     build)   build ;;
     clean)   docker rmi "$IMAGE_NAME" ;;
-    -h|--help|help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' ;;
+    -h|--help|help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
     *) echo "Unknown command: $1 (use: compile | build | clean)" >&2; exit 1 ;;
 esac

@@ -13,10 +13,27 @@ failed=0
 
 shopt -s nullglob
 
-for presentation in "$INPUT_DIR"/*/; do
-    [ -f "$presentation/main.tex" ] || continue
+# Presentations to compile: the names given as arguments, or all of them
+if [ "$#" -gt 0 ]; then
+    names=("$@")
+else
+    names=()
+    for dir in "$INPUT_DIR"/*/; do
+        [ -f "$dir/main.tex" ] && names+=("$(basename "$dir")")
+    done
+fi
 
-    name="$(basename "$presentation")"
+for name in "${names[@]}"; do
+    name="${name%/}"
+    name="${name##*/}"
+    presentation="$INPUT_DIR/$name"
+
+    if [ ! -f "$presentation/main.tex" ]; then
+        echo "Error: presentation '$name' not found (missing $name/main.tex)" >&2
+        failed=1
+        continue
+    fi
+
     build="$BUILD_DIR/$name"
 
     mkdir -p "$build"
