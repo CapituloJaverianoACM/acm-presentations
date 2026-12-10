@@ -1,0 +1,309 @@
+\documentclass{beamer}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{datetime}
+\usepackage{fontspec}
+
+% Date format shared across decks.
+\newdateformat{monthyeardate}{%
+  \monthname[\THEMONTH], \THEYEAR}
+
+% Common listing style for C++ snippets.
+\lstdefinestyle{cpp}{
+  language=C++,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{gray},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=6pt,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  framerule=0.4pt,
+  xleftmargin=1.5em,
+}
+
+\usetikzlibrary{arrows.meta, positioning}
+
+% Centralized talk metadata + optional logo override.
+\input{talk-config}
+
+\usetheme{ACM}
+
+\graphicspath{{./images}}
+\title{Dynamic Programming}
+\subtitle{Aplicaciones Clásicas}
+\author{Juan Bravo (Harry)}
+\institute{Capítulo Javeriano ACM}
+\date{\TalkDate}
+
+\begin{document}
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+\begin{frame}
+\frametitle{Contenido}
+\begin{multicols}{2}
+    \tableofcontents
+\end{multicols}
+\end{frame}
+
+\section{Knapsack}
+
+\subsection{Definición del Problema}
+\begin{frame}
+  \frametitle{Problem Statement: Knapsack}
+  There are $N$ items, numbered $1,2,\dots,N$. For each $i$ ($1 \leq i \leq N$), Item $i$ has a weight of $w_i$ and a value of $v_i$.
+  \newline
+  Taro has decided to choose some of the $N$ items and carry them home in a knapsack. The capacity of the knapsack is $W$, which means that the sum of the weights of items taken must be at most $W$.
+  \newline
+  Find the maximum possible sum of the values of items that Taro takes home.
+\end{frame}
+
+\begin{frame}
+  \frametitle{Constraints del Problema}
+  \begin{itemize}
+    \item All values in input are integers.
+    \item $1 \leq N \leq 100$
+    \item $1 \leq W \leq 10^5$
+    \item $1 \leq w_i \leq W$
+    \item $1 \leq v_i \leq 10^9$
+  \end{itemize}
+\end{frame}
+
+\subsection{Solución Naive}
+\begin{frame}
+  \frametitle{Solución Naive}
+  Una primera aproximación intuitiva es usar \textbf{Complete Search} probando todas las combinaciones posibles.
+  
+  \vspace{1em}
+  \begin{itemize}
+    \item Se puede implementar mediante una recursión simple.
+    \item Cada estado evalúa el \textbf{máximo} entre:
+    \begin{enumerate}
+        \item \textbf{Seleccionar} el objeto actual.
+        \item \textbf{No seleccionar} el objeto actual.
+    \end{enumerate}
+    \item Complejidad: $\mathcal{O}(2^N)$. Extremadamente lenta.
+  \end{itemize}
+\end{frame}
+
+\subsection{Diseño de DP}
+\begin{frame}
+  \frametitle{Observaciones Iniciales}
+  \begin{itemize}
+    \item Hay problemas solapados ya que se puede llegar a un mismo resultado tomando decisiones en diferente orden.
+  \end{itemize}
+  
+  \begin{block}{Ejemplo de Conmutatividad}
+    Imagina los ítems $A$ ($w_A, v_A$) y $B$ ($w_B, v_B$).
+    \begin{itemize}
+      \item Opcion 1: Tomar primero $A$ y luego $B$: $v_A + v_B$ con peso restante $W - w_A - w_B$.
+      \item Opcion 2: Tomar primero $B$ y luego $A$: $v_B + v_A$ con peso restante $W - w_B - w_A$.
+      \item Opcion 1 es igual a Opcion 2, $v_A + v_B$ con peso restante $W - w_A - w_B$.
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Formulación (Memoization)}
+  Podemos definir nuestra DP formalizando los estados con respecto al índice del ítem procesado y la capacidad restante, aprovechando las observaciones previas.
+  \begin{block}{Definición de Estado}
+    $dp[i][w]$ = valor máximo obtenido usando los elementos de $0 \dots i$ con una capacidad $w$.
+  \end{block}
+\end{frame}
+
+\begin{frame}
+\frametitle{Transición}
+  \begin{block}{Transición}
+  Si $w - w_i \geq 0$ (el ítem cabe):
+  \[
+    dp[i][w] = \max (v_i + dp[i+1][w - w_i],  dp[i+1][w])
+  \]
+  Si $w - w_i < 0$ (el ítem no cabe):
+  \[
+    dp[i][w] = dp[i+1][w]
+  \]
+  Casos base:
+  \[
+    dp[i][0] = 0
+  \]
+  \[
+    dp[N][w] = 0
+  \]
+  \end{block}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Observaciones}
+  \begin{itemize}
+    \item La solución recursiva con memoization tiene una complejidad de $\mathcal{O}(N * W)$.
+    \item Es una solucion efectiva pero debido al numero de llamadas recursivas, puede ser lenta en la práctica.
+    \item Es posible optimizar esta solución utilizando una construcción iterativa "bottom-up".
+  \end{itemize}
+\end{frame}
+
+\subsection{Construcción Bottom-Up}
+\begin{frame}
+  \frametitle{Recursivo a Iterativo}
+  Si vemos la ecuación de transición $dp[i]$, el iterador siempre mira hacia adelante ($i+1$). Sabemos entonces que la construcción se puede hacer de "abajo hacia arriba", resolviendo individualmente los estados más pequeños.
+  
+  \vspace{1em}
+  \begin{block}{Nuevo Estado (Iterativo)}
+  $dp[i][w]$ = valor máximo que puedo obtener para una \textbf{cantidad de objetos} $i$ y una \textbf{capacidad} $w$.
+  \end{block}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Observaciones Bottom-Up}
+  \begin{alertblock}{¡Cuidado con Greedy!}
+  Nos importan todos los casos, porque tomar una decisión \textbf{greedy} local en el momento puede no ser óptimo. Una "mala" decisión a corto plazo puede ser complementaria de una ganadora a futuro.
+  \end{alertblock}
+  \vspace{0.5em}
+  Para construir el estado $0$, los primeros elementos calculados son los casos base y a partir de ellos tomamos decisiones óptimas progresivas.
+\end{frame}
+
+\begin{frame}
+  \frametitle{Transiciones (Bottom-Up)}
+  \begin{block}{Transición}
+    \[
+      dp[i][w] = \max \left(\underbrace{dp[i-1][w]}_{\text{No elegir}}, \ \underbrace{v_i + dp[i-1][w - w_i]}_{\text{Elegir}} \right)
+    \]
+  \end{block}
+  \small{\textit{Nota: Solo se evalúa "elegir" si $w \geq w_i$.}}
+  
+  \vspace{1em}
+  \begin{block}{Casos Base}
+    $dp[i][0] = 0$ (con capacidad $0$, el valor es $0$.)\\
+    $dp[0][w] = 0$ (con $0$ objetos, el valor es $0$.)
+  \end{block}
+\end{frame}
+
+
+\subsection{Análisis de Complejidad}
+\begin{frame}
+  \frametitle{Complejidad Pseudopolinomial}
+  \begin{itemize}
+    \item La complejidad de tiempo y espacio es $\mathcal{O}(N \times W)$.
+    \item \textbf{Sin embargo}, $W$ es un valor límite numérico, al que aplicamos restas.
+    \item Representado en binario, necesitamos un número de bits $M \sim \log_2 W \implies W \approx 2^M$.
+    \item La complejidad real es $\mathcal{O}(N \times 2^M)$.
+    \item Knapsack es famoso por ser un problema \textbf{NP-weak hard}; su tiempo es \textit{pseudopolinomial}, existiendo en el punto medio entre un exponencial y un polinomial puro.
+  \end{itemize}
+\end{frame}
+
+\section{Edit Distance}
+
+\subsection{Definición del Problema}
+\begin{frame}
+  \frametitle{Problem Statement: Edit Distance}
+  The \textit{edit distance} between two strings is the minimum number of operations required to transform one string into the other.
+  
+  \vspace{0.5em}
+  The allowed operations are:
+  \begin{itemize}
+    \item \textbf{Add} one character to the string.
+    \item \textbf{Remove} one character from the string.
+    \item \textbf{Replace} one character in the string.
+  \end{itemize}
+  
+  \vspace{0.5em}
+  \begin{block}{Example}
+    For example, the edit distance between \texttt{LOVE} and \texttt{MOVIE} is 2, because you can first replace \texttt{L} with \texttt{M}, and then add \texttt{I}.
+  \end{block}
+  Your task is to calculate the edit distance between two strings.
+\end{frame}
+
+\begin{frame}
+  \frametitle{Constraints del Problema}
+  \textbf{Input:}
+  \begin{itemize}
+    \item The first input line has a string that contains $n$ characters between A–Z.
+    \item The second input line has a string that contains $m$ characters between A–Z.
+  \end{itemize}
+  
+  \textbf{Output:}
+  \begin{itemize}
+    \item Print one integer: the edit distance between the strings.
+  \end{itemize}
+
+  \textbf{Constraints:}
+  \begin{itemize}
+    \item $1 \leq n, m \leq 5000$
+  \end{itemize}
+\end{frame}
+
+\subsection{Diseño de DP}
+\begin{frame}
+  \frametitle{Modelamiento de Punteros}
+  Podemos modelar el comportamiento del problema utilizando \textbf{iteradores} o índices $i$ y $j$ que recorren los strings $S$ y $T$.
+  
+  \vspace{1em}
+  \begin{itemize}
+    \item Haremos que $S$ se transforme en $T$. (La \textit{edit distance} es simétrica, así que transformar $T$ a $S$ es equivalente).
+    \item En cada paso comparamos los caracteres actuales: $S[i]$ y $T[j]$.
+    \item Si \textbf{son iguales} ($S[i] == T[j]$), podemos simplemente avanzar ambos iteradores sin añadir ningún costo: pasamos al estado $(i+1, j+1)$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Simulación de Operaciones}
+  ¿Qué pasa si $S[i] \neq T[j]$? Evaluamos nuestras 3 opciones con costo $+1$:
+  
+  \vspace{1em}
+  \begin{itemize}
+    \item \textbf{Add:} Insertamos en $S$ un carácter igual a $T[j]$. El carácter de $T$ se "empareja", avanzamos $j$. Estado resultante: $(i, j+1)$.
+    \vspace{0.5em}
+    \item \textbf{Remove:} Eliminamos de $S$ el carácter $S[i]$. Avanzamos $i$ para evaluar el siguiente. Estado resultante: $(i+1, j)$.
+    \vspace{0.5em}
+    \item \textbf{Replace:} Reemplazamos $S[i]$ por $T[j]$. Ambos caracteres ahora coinciden, avanzamos ambos. Estado resultante: $(i+1, j+1)$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Ecuación de Transición}
+  El estado $dp[i][j]$ representa la \textit{edit distance} mínima analizando los sufijos comenzando en $S[i]$ y $T[j]$.
+  
+  \vspace{1em}
+  \begin{block}{Transición principal}
+  Si $S[i] \neq T[j]$, tomamos la mejor decisión eligiendo el costo mínimo entre las 3 operaciones y le sumamos $1$ (nuestro costo de operación):
+  \[
+    dp[i][j] = 1 + \min \left( dp[i+1][j], \ \min(dp[i][j+1], \ dp[i+1][j+1]) \right)
+  \]
+  \end{block}
+  \vspace{0.5em}
+  \begin{block}{Transición de coincidencia}
+  Si $S[i] == T[j]$, el costo de avanzar es $0$:
+  \[
+    dp[i][j] = dp[i+1][j+1]
+  \]
+  \end{block}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Casos Base}
+  ¿Cuándo terminamos de procesar?
+  
+  \vspace{1em}
+  \begin{itemize}
+      \item Llegamos al final de un string, pero el otro todavía tiene caracteres.
+      \item La única forma de igualarlos es agregando o eliminando los caracteres restantes.
+  \end{itemize}
+  
+  \vspace{1em}
+  \begin{block}{Definición de Casos Base}
+  Si el iterador $i$ llega al final de $S$, insertamos todos los que falten de $T$:
+  \[ dp[|S|][j] = |T| - j \]
+  \vspace{0.5em}
+  Si el iterador $j$ llega al final de $T$, eliminamos todos los que sobren en $S$:
+  \[ dp[i][|T|] = |S| - i \]
+  \end{block}
+\end{frame}
+
+\end{document}

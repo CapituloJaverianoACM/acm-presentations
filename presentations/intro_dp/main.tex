@@ -1,0 +1,517 @@
+\documentclass{beamer}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{datetime}
+\usepackage{fontspec}
+
+% Date format shared across decks.
+\newdateformat{monthyeardate}{%
+  \monthname[\THEMONTH], \THEYEAR}
+
+% Common listing style for C++ snippets.
+\lstdefinestyle{cpp}{
+  language=C++,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{gray},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=6pt,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  framerule=0.4pt,
+  xleftmargin=1.5em,
+}
+
+\usetikzlibrary{arrows.meta, positioning}
+
+\usetheme{ACM}
+
+\graphicspath{{./images}}
+\title{Dynamic Programming}
+\subtitle{Programación Competitiva}
+\author{Juan Bravo (Harry)}
+\institute{Capítulo Javeriano ACM}
+\date{\monthyeardate\today}
+
+\begin{document}
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+\begin{frame}
+\frametitle{Contenido}
+\begin{multicols}{2}
+    \tableofcontents
+\end{multicols}
+\end{frame}
+
+\section{Introducción}
+\subsection{Definición inicial}
+\begin{frame}
+  \frametitle{¿Qué es la Programación Dinámica?}
+  \begin{block}{Definición}
+    Técnica que combina certeza de \textbf{Complete Search} con eficiencia \textbf{Greedy-like}.
+  \end{block}
+  \pause
+  \begin{itemize}
+    \item Reutiliza resultados de subproblemas ya resueltos.
+    \item Reduce recálculos y mejora complejidad.
+    \item Mantiene exactitud, no aproximación.
+  \end{itemize}
+\end{frame}
+
+\subsection{Usos}
+\begin{frame}
+  \frametitle{Dos usos principales}
+  \begin{enumerate}
+    \item \textbf{Optimización}: maximizar o minimizar una función objetivo.
+    \item \textbf{Conteo}: contar cuántas soluciones válidas existen.
+  \end{enumerate}
+  \pause
+  \begin{itemize}
+    \item Ambos usos comparten la misma estructura de modelado.
+    \item Aunque estos sean los 2 usos más comunes, DP se puede aplicar a una gran variedad de problemas, como probabilidad, geometría, entre otros.
+  \end{itemize}
+\end{frame}
+
+
+\section{Problema inicial: Fibonacci}
+
+\subsection{Definición del problema}
+\begin{frame}
+  \frametitle{Fibonacci}
+  La secuencia de Fibonacci, es una serie infinita de números enteros donde cada número es la suma de los dos anteriores. Se define de la siguiente manera:
+\[
+fib(n) = fib(n-1) + fib(n-2) \quad \text{para } n > 1
+\]
+\[
+fib(0) = 0, \quad fib(1) = 1
+\]
+\end{frame}
+
+
+\subsection{Fibonacci}
+\begin{frame}
+  \frametitle{Fibonacci como inicio}
+  \begin{itemize}
+    \item El cálculo de Fibonacci es un problema clásico, que se puede resolver computacionalmente. 
+    \item Inicialmente se puede resolver con una implementación recursiva directa.
+    \item En donde cada llamada a $fib(n)$ genera dos llamadas adicionales a $fib(n-1)$ y $fib(n-2)$.
+    \item Con 2 casos base definidos para $fib(0) = 0$ y $fib(1) = 1$.
+    \pause
+    \item Esta recursión directa tiene una complejidad de $\mathcal{O}(2^n)$, debido a que para cada llamada se generan dos nuevas llamadas recursivas.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{El árbol de llamadas}
+  \begin{center}
+    \includegraphics[width=0.85\linewidth]{Fibonacci.png}
+  \end{center}
+\end{frame}
+
+\subsection{Análisis de optimización}
+\begin{frame}
+  \frametitle{Observaciones}
+  \begin{itemize}
+    \item La solución es altamente ineficiente, con un $n > 18$ la solución toma más de 1 segundo. 
+    \pause
+    \item El árbol de llamadas muestra una repetición de estados que aumentan la anchura del árbol.
+    \item Por ejemplo, $fib(2)$, $fib(3)$ se calculan varias veces, generando una gran cantidad de llamadas recursivas.
+    \pause
+    \item Esto indica que hay subproblemas solapados (subproblemas que se repiten).
+    \pause
+    \item ¿Qué pasaría si guardamos los resultados de cada estado la primera vez que se calcula?
+  \end{itemize} 
+\end{frame}
+
+\begin{frame}
+  \frametitle{Memoization}
+  Exactamente esa idea, de guardar los resultados ya calculados, para no generar recálculos innecesarios, es la base de la técnica de \textbf{Memoization}.
+  \begin{itemize}
+    \item \textbf{Memoization} guarda estados ya resueltos.
+    \item Funciona como una especie de memoria caché para la función recursiva.
+    \pause
+    \item Si $memo[i]$ existe, no es necesario volver a calcularlo.
+    \item Solo estados nuevos expanden la recursión.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Ilustración de Memoization}
+  \begin{center}
+    \includegraphics[width=0.6\linewidth]{Fibonacci_comparison.png}
+  \end{center}
+  \begin{itemize}
+    \item Los estados en una caja roja, son las llamadas a la tabla de memoization.
+    \item Los estados subrayados en rojo, son estados que fueron ahorrados gracias a la memoization.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Análisis de complejidad}
+  \begin{itemize}
+    \item Con memoization, para el cálculo de $fib(n)$, cada valor de $fib(i)$ para $i \leq n$ se calcula una sola vez.
+    \item Esto hace que en el árbol de recursión de $fib(n)$:
+    \begin{itemize}
+      \item  la rama izquierda se extienda hasta profundidad $n$ calculando $fib(n-1), fib(n-2), \dots, fib(0)$, por primera vez.
+      \item Mientras que la rama derecha de cada nodo, tiene profundidad maxima de 1, pues $fib(k-2)$ ya fue calculado en la rama izquierda.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Resultados}
+  \begin{itemize}
+    \item En consecuencia, el número total de llamadas es a lo máximo $2n$.
+    \begin{itemize}
+      \item $n$ llamadas que computan un valor nuevo.
+      \item $n$ llamadas que consultan la tabla de memoization. 
+    \end{itemize} 
+    \item Por lo tanto, la complejidad de esta solución es $\mathcal{O}(n)$, una mejora exponencial frente a la solución recursiva directa.
+  \end{itemize}
+\end{frame}
+
+\section{Fundamentos de una DP}
+
+\subsection{Definición formal}
+\begin{frame}
+  \frametitle{Programación Dinámica}
+  La programación dinámica, es tanto una optimización matemática tanto como un paradigma algorítmico.
+  \begin{itemize}
+    \item En matemáticas, se refiere a la optimización de funciones a través de la descomposición en subproblemas.
+    \pause
+    \item En informática, es un paradigma de diseño de algoritmos que resuelve problemas complejos dividiéndolos en subproblemas más simples y almacenando los resultados para evitar cálculos redundantes.
+  \end{itemize}
+  \pause
+  \textbf{Toda} Solución de programación dinámica se basa en la identificación de tres componentes esenciales: \textbf{Estado}, \textbf{Transición} y \textbf{Caso Base}.
+\end{frame}
+
+\subsection{Planteamiento}
+\begin{frame}
+  \frametitle{Planteamiento de una DP}
+  El plantemiento inicial de una DP, es el paso fundamental para comenzar a diseñar la solución.
+  \begin{itemize}
+    \item Consiste en interpretar inicialmente el subproblema inicial que se quiere resolver en cada paso. 
+    \pause
+    \item Antes de escribir cualquier codigo, o formula buscas responder ¿Qué quiero calcular?
+    \pause
+    \item El planteamiento inicial debe ser claro, consiso y debe guiar la definición de los estados, transiciones y casos base.
+  \end{itemize}
+\end{frame}
+
+\subsection{Estado}
+\begin{frame}
+  \frametitle{Componente 1: Estado}
+  \begin{itemize}
+    \item \textbf{Estado} es la \textbf{mínima} información necesaria para describir un subproblema. 
+    \item Debe capturar lo necesario, nada extra.
+    \pause
+    \item En Fibonacci, basta un índice $i$:
+    \[
+      dp[i] = \text{Valor del i-ésimo número de Fibonacci}
+    \]
+  \end{itemize}
+\end{frame}
+
+\subsection{Transición}
+\begin{frame}
+  \frametitle{Componente 2: Transición}
+  \begin{itemize}
+    \item Una \textbf{Transición} es la regla que expresa el valor de un estado en \textbf{función} de los estados anteriores.
+    \item Es la manera en la que un estado se mueve a otro, o cómo se construye a partir de otros estados, con el fin de obtener el resultado mas adecuado.
+    \item \textbf{No debe tener ciclos}, es decir, no debe tener estados que dependan de si mismos. 
+    \item Forma general:
+    \[
+      dp[i] = f(dp[i-1], dp[i-2], \dots)
+    \]
+    \pause
+    \item En Fibonacci:
+    \[
+      dp[i] = dp[i-1] + dp[i-2]
+    \]
+  \end{itemize}
+\end{frame}
+
+\subsection{Caso base}
+\begin{frame}
+  \frametitle{Componente 3: Caso Base}
+  \begin{itemize}
+    \item El \textbf{Caso Base} es el conjunto de estados cuyo valor se conoce \textbf{inicialmente}, sin aplicar ninguna transición.
+    \item Sin él la DP no podría terminar, pues no habría valores para resolver los estados iniciales.
+    \pause
+    \item En Fibonacci:
+    \[
+      dp[0] = 0, \quad dp[1] = 1
+    \]
+  \end{itemize}
+\end{frame}
+
+\subsection{Calculo de complejidad}
+\begin{frame}
+  \frametitle{Calculo de complejidad}
+  \begin{itemize}
+    \item La complejidad de una DP se calcula considerando el número de estados y el trabajo realizado por cada estado.
+    \pause
+    \begin{itemize}
+      \item El número de estados se determina por la cantidad de combinaciones posibles de los parámetros que definen el estado.
+      \item El trabajo corresponde a la complejidad de la función de transición.
+    \end{itemize}
+    \pause
+    \item Si definimos $n$ como el número de estados, y $w$ como el trabajo por estado, entonces la complejidad total es $\mathcal{O}(n \cdot w)$.
+    \pause
+    \item En Fibonacci, hay $n$ estados y cada transición toma un trabajo de $\mathcal{O}(1)$, por lo que la complejidad es $\mathcal{O}(n * 1) = \mathcal{O}(n)$.
+  \end{itemize}
+\end{frame}
+
+\section{Tipos de DP}
+
+\subsection{Top-Down}
+\begin{frame}
+  \frametitle{Top-Down}
+  Una dp Top-Down, toma el estado objetivo y lo divide en subproblemas menores, generando una solución recursiva que se va resolviendo a medida que se necesitan los estados.
+  \pause
+  \begin{itemize}
+    \item Generalmente, son más intuitivas y fáciles de implementar.
+    \pause
+    \item Tiende a ser mas lenta que una DP Bottom-Up, debido al volumen de las llamadas recursivas y el uso de memoria para el stack de llamadas.    
+    \pause
+    \item Un claro ejemplo es la implementación de Fibonacci con memoization.
+    \begin{itemize}
+      \item El estado objetivo es $fib(n)$, que se divide en $fib(n-1)$ y $fib(n-2)$, y así sucesivamente hasta llegar a los casos base.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Memoization}
+  Es la técnica de optimización que se utiliza en DP Top-Down, para guardar los resultados de los estados ya calculados, evitando así recálculos innecesarios.
+  \pause
+  \begin{itemize}
+    \item Funciona como una especie de memoria caché para la función recursiva.
+    \item Si $memo[i]$ existe, no es necesario volver a calcularlo.
+    \item Solo estados nuevos expanden la recursión.
+    \pause
+    \item Una gran ventaja de esta técnica es que solo se calculan los estados necesarios para resolver el estado objetivo, lo que puede ser más eficiente en casos donde no todos los estados son relevantes.
+  \end{itemize}
+\end{frame}
+
+
+\subsection{Bottom-Up}
+\begin{frame}
+  \frametitle{Bottom-Up}
+  En contraste, una DP Bottom-Up, construye la solución de manera iterativa, comenzando desde los casos base y avanzando hacia el estado objetivo.
+  \pause
+  \begin{itemize}
+    \item Requiere definir un orden de cálculo para llenar la tabla de DP.
+    \pause
+    \item Aunque puede tener una complejidad de tiempo similar a la Top-Down, suele ser más eficiente en términos de espacio y tiempo de ejecución, ya que es una solución iterativa que evita una sobrecarga de llamadas recursivas.
+    \pause
+    \item En algunos casos, es posible optimizar el espacio a $\mathcal{O}(1)$ si la transición solo depende de un número limitado de estados anteriores. 
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Tabulation}
+  La técnica de Tabulation es la implementación típica de una DP Bottom-Up, donde se llena una tabla de DP de manera iterativa, asegurando que cada estado se calcula solo después de que sus dependencias hayan sido resueltas.
+  \pause
+  \begin{itemize}
+    \item Se puede visualizar como una matriz o arreglo que se llena secuencialmente.
+    \pause
+    \item Normalmente requiere más espacio que la memoization, ya que se llena toda la tabla, incluso si algunos estados no son necesarios para resolver el estado objetivo.
+    \pause
+    \item Su enfoque iterativo llega a ser más eficiente en términos de tiempo de ejecución, especialmente en casos donde la profundidad de la recursión es alta.
+  \end{itemize}
+\end{frame}
+
+\subsection{Análisis comparativo}
+\begin{frame}
+  \frametitle{Memoization vs Tabulation}
+  \begin{center}
+    \begin{tabular}{l|l|l}
+      Criterio & Memoization & Tabulation \\
+      \hline
+      Orden & Bajo demanda & Fijo e iterativo \\
+      Cobertura de estados & Parcial & Completa al rango objetivo \\
+      Implementación & Recursiva & Iterativa
+    \end{tabular}
+  \end{center}
+\end{frame}
+
+\begin{frame}
+  \frametitle{¿Cuál elegir en práctica?}
+  \begin{center}
+    \begin{tabular}{l|l|l}
+      Criterio & Top-Down & Bottom-Up \\
+      \hline
+      Claridad inicial & Alta & Media \\
+      Subproblemas calculados & Solo necesarios & Todos hasta el objetivo \\
+      Velocidad & Media & Alta \\
+      Control de memoria & Medio & Alto \\
+    \end{tabular}
+  \end{center}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Diseño de una DP}
+  \begin{itemize}
+    \item Paso 0: Plantear la dp en \textbf{palabras}.
+    \item Paso 1: definir \textbf{Estado} mínimo.
+    \item Paso 2: escribir \textbf{Transición} exacta.
+    \item Paso 3: fijar \textbf{Caso Base} verificable.
+    \item Paso 4: decidir Top-Down o Bottom-Up en base a las características del problema.
+  \end{itemize}
+\end{frame}
+
+
+\section{Caso práctico: Prefix Sum}
+
+\begin{frame}
+  \frametitle{Problema}
+  \begin{itemize}
+    \item Dado un arreglo de $n$ enteros y $q$ queries, encontrar la respuesta en donde cada query pide la suma en $[l,r]$.
+    \item Ejemplo de arreglo:
+    \[
+      arr = [3,4,1,9,5]
+    \]
+    \item Ejemplo de queries:
+    \[
+      query(2,4)=1+9+5, \quad query(0,1)=3+4
+    \]
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Solución naive}
+  \begin{itemize}
+    \item Por cada query, sumo desde $l$ hasta $r$.
+    \item Costo por query: $\mathcal{O}(n)$ en peor caso.
+    \pause
+    \item Costo total:
+    \[
+      \mathcal{O}(n \cdot q)
+    \]
+    \item Para $n,q \approx 2\cdot10^5$, no es viable.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Observaciones clave}
+  \begin{itemize}
+    \item Para responder una query $[2,5]$, necesitariamos la suma del rango $[2,5]$, este mismo calculo se repetiria para una query $[2,k]$ en donde $k \ge 5$.
+    \begin{itemize}
+      \pause
+      \item Esto se debe a que el rango $[2,5]$ es un subproblema del rango $[2,k]$.
+      \pause
+      \item Generalizando, para cualquier query $[l,r]$, el rango $[l,r-1]$ es un subproblema de $[l,r]$.
+      \item Indica que hay subproblemas solapados, por lo tanto podemos aplicar DP para evitar recálculos.
+    \end{itemize}
+    \pause
+    \item ¿Cuál es la mínima información que necesito para responder cualquier query?
+    \pause 
+    \begin{itemize}
+      \item Si tuviera la suma de $[0,r]$ para cada $r$, podría responder cualquier query restando dos prefijos.
+      \item Esto debido a que $[l,r] = [0,r] - [0,l-1]$.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Ejemplo}
+  \begin{itemize}
+    \item $arr=[3,4,1,9,5]$.
+    \item $dp[4]=3+4+1+9+5=22$.
+    \item $dp[1]=3+4=7$.
+    \item $query(2,4)=dp[4]-dp[1]=22-7=15$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Planteamiento de la DP}
+  \begin{itemize}
+    \item \textbf{Planteamiento}:
+    \[
+      dp[i] = \text{La suma del prefijo hasta la posición } i 
+    \]
+    \item \textbf{Estado}:
+    \[
+      i = \text{Indice final del prefijo}
+    \]
+    \[
+      dp[i] = \sum_{k=0}^{i} arr[k] 
+    \]
+    \item \textbf{Transición}:
+    \[
+      dp[i] = dp[i-1] + arr[i]
+    \]
+    \item \textbf{Caso Base}:
+    \[
+      dp[0] = arr[0]
+    \]
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Truco de implementación}
+  \begin{itemize}
+    \item Sabemos que si intentamos responder $query(0,r)$, no podemos usar la fórmula $dp[r] - dp[-1]$.
+    \pause
+    \item El truco es desplazar el arreglo de prefijos un lugar a la derecha, dejando $dp[0]=0$.
+    \pause
+    \item Así, $dp[i]$ representa la suma de $arr[0]$ a $arr[i-1]$.
+    \pause
+    \item Esto hace que $query(l,r) = dp[r+1] - dp[l]$ funcione sin casos especiales.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Complejidad final de Prefix Sum}
+  \begin{itemize}
+    \item Construcción del prefijo:
+    \[
+      \mathcal{O}(n)
+    \]
+    \item Cada query:
+    \[
+      \mathcal{O}(1)
+    \]
+    \item Total para $q$ queries:
+    \[
+      \mathcal{O}(n+q)
+    \]
+    \item Mejora directa frente a $\mathcal{O}(n\cdot q)$.
+  \end{itemize}
+\end{frame}
+
+\section*{Cierre}
+
+\begin{frame}
+  \frametitle{Resumen}
+  \begin{itemize}
+    \item Dynamic Programming reutiliza subproblemas para ganar eficiencia.
+    \item Diseña siempre con \textbf{Estado}, \textbf{Transición} y \textbf{Caso Base}.
+    \item Decide entre \textbf{Top-Down} y \textbf{Bottom-Up} según restricciones.
+    \item Prefix Sum muestra cómo pasar de $\mathcal{O}(n \cdot q)$ a $\mathcal{O}(n+q)$.
+  \end{itemize}
+\end{frame}
+
+\section*{Bibliografía}
+\begin{frame}
+  \frametitle{Referencias}
+  \begin{itemize}
+    \item DP (cp-algorithms): \url{https://cp-algorithms.com/dynamic_programming/intro-to-dp.html}
+    \item DP (Wikipedia): \url{https://en.wikipedia.org/wiki/Dynamic_programming}
+    \item DP (codeforces): dp complexity: \url{https://codeforces.com/blog/entry/76620}
+    \item Definiciones (CSES Handbook): \url{https://cses.fi/book/book.pdf}
+    \item Tabulation vs Memoization: \url{https://www.geeksforgeeks.org/dsa/tabulation-vs-memoization/}
+    \item Fibonacci (Wikipedia ES): \url{https://es.wikipedia.org/wiki/Sucesi\%C3\%B3n_de_Fibonacci}
+  \end{itemize}
+\end{frame}
+
+\end{document}

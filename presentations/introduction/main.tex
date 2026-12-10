@@ -1,0 +1,194 @@
+% !TEX program = lualatex
+\documentclass{beamer}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{datetime}
+\usepackage{fontspec}
+
+\newdateformat{monthyeardate}{%
+  \monthname[\THEMONTH], \THEYEAR}
+
+\lstdefinestyle{cpp}{
+  language=C++,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{gray},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=6pt,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  framerule=0.4pt,
+  xleftmargin=1.5em,
+}
+
+\usetikzlibrary{arrows.meta, positioning}
+
+\input{talk-config}
+
+\usetheme{ACM}
+
+\graphicspath{{./images}}
+\title{\TalkTitle}
+\subtitle{\TalkSubtitle}
+\author{\TalkAuthor}
+\institute{\TalkInstitute}
+\date{\TalkDate}
+
+\begin{document}
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+\begin{frame}
+\frametitle{Contenido}
+\begin{multicols}{2}
+    \tableofcontents
+\end{multicols}
+\end{frame}
+
+% Comienzo de las diapositivas 
+
+% 0
+\section{Bienvenida}
+
+\begin{frame}
+  \frametitle{Bienvenida}
+
+  \begin{block}{¿Qué es la programación competitiva?}
+    La programación competitiva se fundamenta en dos pilares esenciales:
+    \begin{enumerate}
+      \item el diseño de algoritmos,
+      \item la implementación eficiente de dichos algoritmos.
+    \end{enumerate}
+  \end{block}
+
+  \begin{itemize}
+    \item El propósito de este curso es desarrollar pensamiento algorítmico sólido para resolver problemas bajo restricciones de tiempo y memoria.
+    \item En cada clase veremos teoría, ideas de implementación y práctica guiada.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{¿Qué beneficios tiene?}
+  \begin{figure}
+    \includegraphics[width=0.5\textwidth]
+    {images/icpc.jpg}
+  \end{figure}
+  La programación competitiva, además de fortalecer tus habilidades de programación, también aporta en:
+  \begin{itemize}
+    \item entrevistas técnicas,
+    \item pensamiento lógico,
+    \item trabajo en equipo,
+    \item participación en competencias como ICPC.
+  \end{itemize}
+\end{frame}
+
+% 1
+\section{El Problema}
+
+\begin{frame}
+  \frametitle{Weird Algorithm}
+
+  Elige cualquier número entero positivo. Aplica estas dos reglas:
+
+  \bigskip
+  \begin{itemize}
+    \item Si el número es \textbf{par}, divídelo entre 2.
+    \item Si el número es \textbf{impar}, multiplícalo por 3 y súmale 1.
+  \end{itemize}
+
+  \bigskip
+  Repite hasta llegar a 1.
+
+  \pause
+  \bigskip
+  Para $n = 3$:
+
+  \medskip
+  \begin{center}
+    \texttt{3 $\to$ 10 $\to$ 5 $\to$ 16 $\to$ 8 $\to$ 4 $\to$ 2 $\to$ 1}
+  \end{center}
+
+\end{frame}
+
+\begin{frame}
+  \frametitle{¿Qué se te pide?}
+
+  \begin{block}{Weird Algorithm — CSES \#1068}
+    Consider an algorithm that takes as input a positive 
+    integer $n$. If $n$ is even, the algorithm divides
+    it by two, and if $n$ is odd, 
+    the algorithm multiplies it by three and adds one. 
+    The algorithm repeats this, until $n$ is one.
+  \end{block}
+
+  \bigskip
+  \begin{columns}[t]
+    \column{0.45\textwidth}
+      \textbf{Input}\\[4pt]
+      Un entero $n$, con $1 \leq n \leq 10^6$.
+
+    \column{0.45\textwidth}
+      \textbf{Output}\\[4pt]
+      La secuencia iniciando en $n$ y terminando en 1.
+  \end{columns}
+  %\pause
+  %\bigskip
+  %\begin{alertblock}{Un detalle importante}
+  %  Para $n = 10^6$, el paso $3n+1$ puede superar el límite de \texttt{int}.\\
+  %  Usa \texttt{long long}.
+  %\end{alertblock}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Plan del curso}
+  \begin{multicols}{2}
+    \begin{itemize}
+      \item Complejidad algorítmica
+      \item STL
+      \item Teoría de números (bases)
+      \item Bitwise operations
+      \item Teoría de números (aritmética modular)
+      \item Greedy
+      \item Binary search 1
+      \item Binary search 2
+      \item Strings
+      \item Intro DP
+      \item DP applications
+      \item Graphs 1: DFS/BFS
+      \item Graphs 2: Topological sort, SCC
+      \item Graphs 3: Shortest paths
+    \end{itemize}
+  \end{multicols}
+\end{frame}
+
+\section{Plan de curso}
+
+\begin{frame}
+  \frametitle{Cómo seguiremos el curso}
+  \begin{itemize}
+    \item En cada tema seguiremos una ruta de práctica basada en CSES.
+    \item Curso guía: \url{https://cses.fi/cj1m2lnqp/list/}
+    \item La idea es cubrir teoría en clase y reforzarla con problemas del tema correspondiente.
+    \item ¡¡Comienzen con su primer AC!!
+  \end{itemize}
+\end{frame}
+
+\section{Bibliografía}
+\begin{frame}
+  \frametitle{Bibliografía}
+  \begin{itemize}
+    \item Definiciones extraídas de: \url{https://cses.fi/book/book.pdf}
+    \item Weird Algorithm: \url{https://cses.fi/problemset/task/1068/}
+    \item Ruta del curso: \url{https://cses.fi/cj1m2lnqp/list/}
+    \item \url{https://en.wikipedia.org/wiki/Collatz_conjecture}
+  \end{itemize}
+\end{frame}
+
+\end{document}

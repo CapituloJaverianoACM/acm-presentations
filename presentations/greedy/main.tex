@@ -1,0 +1,283 @@
+\documentclass{beamer}
+\usepackage{graphicx}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{datetime}
+\usepackage{fontspec}
+\usepackage{hyperref}
+\usepackage{listings}
+
+% Date format shared across decks.
+\newdateformat{monthyeardate}{%
+  \monthname[\THEMONTH], \THEYEAR}
+
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+% Centralized talk metadata + optional logo override.
+\input{talk-config}
+
+\usetheme{ACM}
+
+\graphicspath{{./images}}
+\title{\TalkTitle}
+\author{\TalkAuthor}
+\institute{\TalkInstitute}
+\date{\TalkDate}
+
+\begin{document}
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+\begin{frame}
+\frametitle{Contenido}
+\begin{multicols}{2}
+    \tableofcontents
+\end{multicols}
+\end{frame}
+
+\section{Introducción}
+
+\subsection{¿Qué es Greedy?}
+\begin{frame}
+  \frametitle{¿Qué es Greedy?}
+  \begin{block}{Concepto Fundamental}
+    \textbf{Greedy no es un algoritmo específico}, sino un \textbf{paradigma de diseño} y una forma de razonar ante problemas de optimización.
+  \end{block}
+  \vspace{0.4em}
+  \begin{itemize}
+    \item Construye una solución paso a paso a través de una secuencia de elecciones.
+    \item En cada paso, toma la \textbf{decisión localmente óptima} (la que parece mejor en ese instante).
+    \pause
+    \item \textbf{Sin arrepentirse:} Una vez tomada una decisión, nunca se reconsidera ni se deshace.
+    \item Si el problema posee la estructura matemática adecuada, esta secuencia de óptimos locales converge a un \textbf{óptimo global}.
+  \end{itemize}
+\end{frame}
+
+\subsection{Propiedades}
+\begin{frame}
+  \frametitle{Propiedades Fundamentales}
+  Para que un enfoque Greedy garantice la solución óptima, el problema debe satisfacer:
+  \begin{enumerate}
+    \item \textbf{Greedy Property:}
+    \begin{itemize}
+      \item Se puede crear un óptimo global tomando decisiones locales sin requerir evaluar el árbol completo de posibilidades.
+    \end{itemize}
+    \item \textbf{Optimal Substructure:}
+    \begin{itemize}
+      \item Una solución óptima al problema general se puede construir con soluciones óptimas de los subproblemas.
+    \end{itemize}
+  \end{enumerate}
+\end{frame}
+
+\section{Problema 1}
+
+\subsection{Problem Statement}
+\begin{frame}
+  \frametitle{Tasks and Deadlines}
+  \begin{block}{CSES \#1630: Tasks and Deadlines}
+    You have to process $n$ tasks. Each task has a duration and a deadline, and you will process the tasks in some order one after another.
+    \newline
+    Your reward for a task is $d - f$ where $d$ is its deadline and $f$ is your finishing time. (The starting time is 0, and you have to process all tasks even if a task would yield negative reward.)
+    \newline
+    What is your maximum reward if you act optimally?
+  \end{block}
+  \vspace{0.3em}
+  \textbf{Constraints:}
+  $1 \le n \le 2 \cdot 10^5$, \quad $1 \le a, d \le 10^6$.
+\end{frame}
+
+\begin{frame}
+  \frametitle{Tasks and Deadlines}
+  \textbf{Input:}
+  \begin{itemize}
+    \item The first input line has an integer $n$: the number of tasks.
+    \item After this, there are $n$ lines that describe the tasks. Each line has two integers $a$ and $d$: the duration and deadline of the task.
+  \end{itemize}
+  \textbf{Output:}
+  \begin{itemize}
+    \item Print one integer: the maximum reward.
+  \end{itemize}
+  \begin{exampleblock}{Example}
+    \begin{columns}[T]
+      \begin{column}{0.45\textwidth}
+        \textbf{Input:}
+        \newline
+        \texttt{3} \\
+        \texttt{6 10} \\
+        \texttt{8 15} \\
+        \texttt{5 12}
+      \end{column}
+      \begin{column}{0.45\textwidth}
+        \textbf{Output:}
+        \newline
+        \texttt{2}
+      \end{column}
+    \end{columns}
+  \end{exampleblock}
+\end{frame}
+
+\subsection{Deducción Matemática}
+\begin{frame}
+  \frametitle{Análisis Matemático}
+  Analicemos la función objetivo de recompensa total:
+  \[
+  \text{Recompensa Total} = \sum_{i=1}^n (d_i - f_i) = \sum_{i=1}^n d_i - \sum_{i=1}^n f_i
+  \]
+  \pause
+  \begin{block}{Observación Clave}
+    La suma $\sum_{i=1}^n d_i$ es una \textbf{constante fija}: la suma de todos los deadlines no depende del orden en el que se procesen las tareas.
+  \end{block}
+  \pause
+  Por lo tanto:
+  \[
+  \max \left( \sum_{i=1}^n d_i - \sum_{i=1}^n f_i \right) \iff \min \left( \sum_{i=1}^n f_i \right)
+  \]
+\end{frame}
+
+\begin{frame}
+  \frametitle{Suma de Tiempos}
+  Si procesamos las tareas según una permutación $a_1, a_2, \ldots, a_n$:
+  \begin{align*}
+    f_1 &= a_1 \\
+    f_2 &= a_1 + a_2 \\
+    &\;\;\vdots \\
+    f_n &= a_1 + a_2 + \ldots + a_n
+  \end{align*}
+  Sumando todos los tiempos de finalización:
+  \[
+  \sum_{i=1}^n f_i = n \cdot a_1 + (n-1) \cdot a_2 + \ldots + 1 \cdot a_n
+  \]
+\end{frame}
+
+\begin{frame}
+  \frametitle{Formulación Final}
+  Para minimizar la suma de tiempos de finalización, debemos ordenar las tareas en orden ascendente de duración.
+  de esta manera, $a_1 < a_2 < \ldots < a_n$ garantizando que los numeros mas grandes sean multiplicados por los coeficientes mas pequeños. 
+
+  \begin{itemize}
+    \item \textbf{Complejidad Temporal:}
+    \begin{itemize}
+      \item Ordenamiento: $\mathcal{O}(n \log n)$.
+      \item Recorrido lineal de acumulación: $\mathcal{O}(n)$.
+      \item Complejidad Total: $\mathcal{O}(n \log n)$, óptimo para $n = 2 \cdot 10^5$.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\section{Problema 2}
+
+\subsection{Problem Statement}
+\begin{frame}
+  \frametitle{Apartments}
+  \begin{block}{CSES \#1084: Apartments}
+    There are $n$ applicants and $m$ free apartments. Your task is to distribute the apartments so that as many applicants as possible will get an apartment.
+    \newline
+    Each applicant has a desired apartment size, and they will accept any apartment whose size is close enough to the desired size.
+  \end{block}
+  \vspace{0.3em}
+  \textbf{Constraints:}
+  $1 \le n, m \le 2 \cdot 10^5$, \quad $0 \le k \le 10^9$, \quad $1 \le a_i, b_i \le 10^9$.
+\end{frame}
+
+\begin{frame}
+  \frametitle{Apartments}
+  \textbf{Input:}
+  \begin{itemize}
+    \item First line: integers $n, m, k$.
+    \item Next line: $n$ integers $a_1, \ldots, a_n$ (accepts if $a_i - k \le b \le a_i + k$).
+    \item Last line: $m$ integers $b_1, \ldots, b_m$ (apartment sizes).
+  \end{itemize}
+  \textbf{Output:} Print one integer (max applicants housed).
+  \vspace{0.2em}
+  \begin{exampleblock}{Example}
+    \begin{columns}[T]
+      \begin{column}{0.6\textwidth}
+        \textbf{Input:} \texttt{4 3 5} \\
+        \texttt{60 45 80 60} \\
+        \texttt{30 60 75}
+      \end{column}
+      \begin{column}{0.35\textwidth}
+        \textbf{Output:} \texttt{2}
+      \end{column}
+    \end{columns}
+  \end{exampleblock}
+\end{frame}
+
+\subsection{Approach}
+\begin{frame}
+  \frametitle{Two Pointers}
+  \begin{block}{Idea Principal}
+    Ordenar la lista de solicitantes $a$ y la de apartamentos $b$ en orden \textbf{ascendente} y avanzar con dos punteros:
+    \begin{itemize}
+      \item Puntero $i$ para solicitantes ($a_0 \le a_1 \le \ldots \le a_{n-1}$).
+      \item Puntero $j$ para apartamentos ($b_0 \le b_1 \le \ldots \le b_{m-1}$).
+    \end{itemize}
+  \end{block}
+  \pause
+  En cada paso comparamos el solicitante actual $a_i$ con el apartamento actual $b_j$.
+  \begin{enumerate}
+    \item $b_j < a_i - k$ \quad (Apartamento demasiado pequeño).
+    \item $b_j > a_i + k$ \quad (Apartamento demasiado grande).
+    \item $a_i - k \le b_j \le a_i + k$ \quad (Apartamento compatible).
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Análisis de los 3 Casos}
+  \begin{itemize}
+    \item \textbf{Caso 1: $b_j < a_i - k$}
+    \begin{itemize}
+      \item $b_j$ es demasiado chico para $a_i$. Como $a$ está ordenado, los solicitantes futuros tienen $a_{i+1} \ge a_i$, por lo que $b_j < a_{i+1} - k$.
+      \item \textbf{Decisión:} $b_j$ no le servirá a nadie. Descartar apartamento ($j = j + 1$).
+    \end{itemize}
+    \pause
+    \item \textbf{Caso 2: $b_j > a_i + k$}
+    \begin{itemize}
+      \item $b_j$ es demasiado grande para $a_i$. Como $b$ está ordenado, todos los apartamentos futuros son aún mayores ($b_{j+1} \ge b_j > a_i + k$).
+      \item \textbf{Decisión:} $a_i$ jamás encontrará un apartamento. Descartar solicitante ($i = i + 1$).
+    \end{itemize}
+    \pause
+    \item \textbf{Caso 3: $a_i - k \le b_j \le a_i + k$}
+    \begin{itemize}
+      \item $b_j$ cumple el rango de $a_i$.
+      \item \textbf{Decisión:} Asignar $b_j$ a $a_i$ ($i = i + 1, \; j = j + 1$, $\text{apartamentos} = \text{apartamentos} + 1$).
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Complejidad Temporal}
+  El algoritmo de Two Pointers recorre ambas listas una sola vez, por lo que la complejidad temporal es lineal respecto al tamaño de las listas.
+  La respuesta final termina siendo el numero de asignaciones realizadas.
+  \begin{itemize}
+    \item \textbf{Complejidad Temporal:}
+    \begin{itemize}
+      \item Ordenar $a$: $\mathcal{O}(n \log n)$.
+      \item Ordenar $b$: $\mathcal{O}(m \log m)$.
+      \item Two Pointers: $\mathcal{O}(n + m)$ (cada paso incrementa al menos un puntero).
+      \item Complejidad Total: $\mathcal{O}(n \log n + m \log m)$.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\section{Bibliografía y Referencias}
+
+\begin{frame}
+  \frametitle{Referencias y Problemas}
+  \begin{itemize}
+    \item \textbf{CSES Problem Set --- Tasks and Deadlines:} \newline \url{https://cses.fi/problemset/task/1630}
+    \vspace{0.2em}
+    \item \textbf{CSES Problem Set --- Apartments:} \newline \url{https://cses.fi/problemset/task/1084}
+    \vspace{0.2em}
+    \item \textbf{CSES Competitive Programmer's Handbook (Antti Laaksonen):} \newline \url{https://cses.fi/book/book.pdf} (Capítulo 6: Greedy Algorithms)
+    \vspace{0.2em}
+    \item \textbf{USACO Guide --- Greedy Algorithms with Sorting:} \newline \url{https://usaco.guide/silver/greedy-sorting}
+    \vspace{0.2em}
+    \item \textbf{CP-Algorithms --- Scheduling jobs on one machine:} \newline \url{https://cp-algorithms.com/schedules/schedule_one_machine.html}
+  \end{itemize}
+\end{frame}
+
+\end{document}

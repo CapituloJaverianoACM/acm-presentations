@@ -1,0 +1,459 @@
+\documentclass{beamer}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{datetime}
+\usepackage{fontspec}
+
+% Date format shared across decks.
+\newdateformat{monthyeardate}{%
+  \monthname[\THEMONTH], \THEYEAR}
+
+% Common listing style for C++ snippets.
+\lstdefinestyle{cpp}{
+  language=C++,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{gray},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=6pt,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  framerule=0.4pt,
+  xleftmargin=1.5em,
+}
+
+\usetikzlibrary{arrows.meta, positioning}
+
+% Centralized talk metadata + optional logo override.
+\input{talk-config}
+
+\usetheme{ACM}
+
+\graphicspath{{./images}}
+\title{Strings}
+\subtitle{Programación Competitiva}
+\author{Juan Bravo (Harry)}
+\institute{Capitulo Javeriano ACM}
+\date{\TalkDate}
+
+\begin{document}
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+\begin{frame}
+\frametitle{Contenido}
+\begin{multicols}{2}
+    \tableofcontents
+\end{multicols}
+\end{frame}
+
+\section{Introducción}
+
+\subsection{Terminología}
+\begin{frame}
+  \frametitle{Substrings, prefijos y sufijos}
+  \begin{itemize}
+    \item \textbf{Substring}: fragmento contiguo $s[l..r]$.
+    \item \textbf{Prefijo}: substring que inicia en $0$; \textbf{sufijo}: termina en $n-1$.
+  \end{itemize}
+  \vspace{0.4em}
+  \begin{center}
+    \begin{tabular}{c|c|c}
+      Tipo & Ejemplo en $s=\text{"abcde"}$ & Índices \\
+      \hline
+      Substring & ``bc'' & $[1,2]$ \\
+      Prefijo (Prefix) & ``abc'' & $[0,2]$ \\
+      Sufijo (Suffix) & ``cde'' & $[2,4]$ \\
+    \end{tabular}
+  \end{center}
+\end{frame}
+
+\section{String Hashing}
+
+\subsection{Idea general}
+\begin{frame}
+  \frametitle{¿Qué es hashing de strings?}
+  \begin{itemize}
+    \item Mapear cada string a un entero (hash) para comparar en $\mathcal{O}(1)$.
+    \item Si $s = t$ entonces $hash(s) = hash(t)$.
+    \item Evita comparar carácter por carácter en matching, substrings y diccionarios.
+  \end{itemize}
+\end{frame}
+
+\subsection{Función polinomial}
+\begin{frame}
+  \frametitle{Hash polinomial}
+  \begin{itemize}
+    \item Definimos
+    \[
+      hash(s) = \sum_{i=0}^{n-1} (s_i \cdot p^{i}) \bmod m
+    \]
+    \item $s_i$: valor numérico del carácter (ej. $a=97, b=98, \ldots$).
+    \item $p$: primo mayor al tamaño del alfabeto.
+    \item $m$: modulo primo grande.
+  \end{itemize}
+\end{frame}
+
+\subsection{Elección de parámetros}
+\begin{frame}
+  \frametitle{Elegir $p$ y $m$}
+  \begin{itemize}
+    \item $p$ primo $>$ alfabeto: ya que separa potencias $p^i$.
+    \item $m$ primo grande: trabaja en un campo $\mathbb{Z}_m$ y reduce colisiones.
+    \item Teorema de Lagrange: un polinomio no nulo de grado $k$ tiene $\le k$ raíces en $\mathbb{Z}_m$ $\Rightarrow$ la probabilidad de que $hash(s)=hash(t)$ para $s \neq t$ es $\le \frac{n-1}{m}$.
+  \end{itemize}
+\end{frame}
+
+\subsection{Colisiones}
+\begin{frame}
+  \frametitle{Paradoja del cumpleaños}
+  \begin{itemize}
+    \item Con $q$ hashes distintos, hay $\binom{q}{2} \approx q^2 / 2$ pares de hash diferentes.
+    \item Cada par tiene probabilidad $\approx 1/m$ de colisionar, entonces la probabilidad de al menos una colisión es $\approx q^2 / (2m)$.
+    \item Probabilidad de al menos una colisión $\approx q^2 /(2m)$, se vuelve peligroso cuando $q \sim \sqrt{m}$.
+    \item Doble hash: usa dos módulos $m_1, m_2$ y compara pares $(h_1, h_2)$.
+    \item La cota mejora a $q^2 /(2 m_1 m_2)$, desplazando el umbral de colisión.
+  \end{itemize}
+\end{frame}
+
+\subsection{Doble hash}
+\begin{frame}
+  \frametitle{Mitigar colisiones}
+  \begin{itemize}
+    \item Calcula $(h_1, h_2)$ con módulos $m_1, m_2$ independientes.
+    \item Comparas pares: dos strings son iguales si coinciden ambos hashes.
+    \item Probabilidad de colisión conjunta $\approx q^2 /(2 m_1 m_2)$, segura para $q \ll \sqrt{m_1 m_2}$.
+    \item Usa \textbf{doble módulo} para bajar la probabilidad a $\frac{n-1}{m_1 m_2}$.
+  \end{itemize}
+\end{frame}
+
+
+\subsection{Implementación}
+\begin{frame}[fragile]
+  \frametitle{Implementación base}
+  \begin{lstlisting}[style=cpp,basicstyle=\ttfamily\scriptsize]
+long long compute_hash(const string& s) {
+    const long long p = 31;      // primo > alfabeto
+    const long long m = 1e9 + 9; // primo grande
+    long long h = 0, p_pow = 1;
+    for (char c : s) {
+        h = (h + (c - 'a' + 1) * p_pow) % m;
+        p_pow = (p_pow * p) % m;
+    }
+    return h;
+}
+  \end{lstlisting}
+  \begin{itemize}
+    \item Preprocesa en $\mathcal{O}(n)$; luego compara hashes en $\mathcal{O}(1)$.
+  \end{itemize}
+\end{frame}
+
+\subsection{Substrings en $\mathcal{O}(1)$}
+\begin{frame}
+  \frametitle{Substrings en $\mathcal{O}(1)$: idea}
+  \begin{itemize}
+    \item Objetivo: dado $l, r$, obtener $hash(s[l..r])$ sin volver a recorrer el string.
+    \item Construye prefijos: $H[i] = \sum_{k=0}^{i} s_k p^{k} \bmod m$.
+    \item El bloque $s[l..r]$ está “contenido” en $H[r]$ menos lo acumulado en $H[l-1]$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Substrings en $\mathcal{O}(1)$: fórmula}
+  \begin{itemize}
+    \item Separación: $H[r]-H[l-1] = \sum_{k=l}^{r} s_k p^{k}$.
+    \item Factoriza $p^{l}$:
+    \[
+      H[r]-H[l-1] = p^{l} \cdot \sum_{k=l}^{r} s_k p^{k-l}
+    \]
+    \item Aplica el inverso $p^{-l}$ (precomputado):
+    \[
+      hash(l,r) = (H[r]-H[l-1]) \cdot p^{-l} \bmod m
+    \]
+    \item Con $H$, $p^{i}$ y $p^{-i}$ precomputados, cada consulta de substring es $\mathcal{O}(1)$.
+  \end{itemize}
+\end{frame}
+
+\subsection{Hashes de substrings}
+\begin{frame}
+  \frametitle{Substrings en $\mathcal{O}(1)$}
+  \begin{itemize}
+    \item Prefijos acumulados: $H[i] = \sum_{k=0}^{i} s_k p^{k} \bmod m$.
+    \item Para $s[l..r]$:
+    \[
+      hash(l,r) = (H[r] - H[l-1]) \cdot p^{-l} \bmod m
+    \]
+    \item El factor $p^{-l}$ (o multiplicar por $p^{m-l}$ con potencias precomputadas) reubica el exponente al inicio.
+  \end{itemize}
+\end{frame}
+
+
+\subsection{Hashing de objetos}
+\begin{frame}
+  \frametitle{Hashing de objetos}
+  \begin{itemize}
+    \item Aplica la misma idea a cualquier secuencia: usa el valor base de cada elemento.
+    \item Permite comparar arreglos/objetos en $\mathcal{O}(1)$ tras precomputar prefijos.
+    \item Cuida overflow, si usas los valores de un vector para comparar vectores en O(1) el polinomio puede generar overflow.
+  \end{itemize}
+\end{frame}
+
+\section{KMP}
+
+\subsection{Problema}
+\begin{frame}
+  \frametitle{El problema}
+  \begin{itemize}
+    \item Dado un patrón $P$ y un texto $T$, encuentra todas las ocurrencias de $P$ en $T$.
+    \item Ejemplo: $P=\texttt{abc}$, $T=\texttt{ababc}$.
+    \pause
+    \item Solución naive: probar $P$ en cada posición de $T$ \Rightarrow $\mathcal{O}(|T||P|)$.
+    \item 1. Prueba en $T[0..2]$: \texttt{aba} $\neq$ \texttt{abc} \Rightarrow falla. 
+    \item 2. Prueba en $T[1..3]$: \texttt{bab} $\neq$ \texttt{abc} \Rightarrow falla.
+    \item 3. Prueba en $T[2..4]$: \texttt{abc} $=$ \texttt{abc} \Rightarrow match.
+    \item Problema: el algoritmo retrocede en $T$ cada vez que falla. 
+  \end{itemize}
+\end{frame}
+
+
+\begin{frame}
+  \frametitle{¿Qué resuelve KMP?}
+  \begin{itemize}
+    \item KMP (Knuth-Morris-Pratt) encuentra todas las ocurrencias de $P$ en $T$ en $\mathcal{O}(|T|+|P|)$.
+    \item Evita retrocesos en $T$ usando información previa del patrón $P$.
+    \item Preprocesa $T$ para construir un arreglo $\pi$ que guía dónde caer tras una falla.
+  \end{itemize}
+\end{frame}
+
+\subsection{Función prefix}
+\begin{frame}
+  \frametitle{La función prefix}
+  Dado un string $s$, de longitud n, la funcion prefix se define como:
+  \begin{itemize}
+    \item Arreglo $\pi$ de longitud $n$.
+    \item $\pi[i]$: tiene el valor de la longitud del mayor prefijo en $s[0..i]$ que también es sufijo en $s[0..i]$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Ejemplo: Función $\pi$}
+  Para la cadena $s = \texttt{abcabcd}$, analizamos cada subcadena:
+  \begin{itemize}
+    \item $i=0$: \underline{a} \hfill $\pi[0]=0$ (Sin prefijo propio)
+    \item $i=1$: \underline{ab} \hfill $\pi[1]=0$ (No hay coincidencia)
+    \item $i=2$: \underline{abc} \hfill $\pi[2]=0$ (No hay coincidencia)
+    \item $i=3$: \textbf{a}bc\textbf{a} \hfill $\pi[3]=1$ (El borde es \texttt{"a"})
+    \item $i=4$: \textbf{ab}c\textbf{ab} \hfill $\pi[4]=2$ (El borde es \texttt{"ab"})
+    \item $i=5$: \textbf{abc}\textbf{abc} \hfill $\pi[5]=3$ (El borde es \texttt{"abc"})
+    \item $i=6$: \underline{abcabcd} \hfill $\pi[6]=0$ (No hay borde propio)
+  \end{itemize}
+  Al final obtenemos un arreglo $\pi = [0, 0, 0, 1, 2, 3, 0]$.
+\end{frame}
+
+\subsection{Implementación naive}
+\begin{frame}
+  \frametitle{Algoritmo naive}
+  \begin{itemize}
+    \item Recorre cada posición $i$ del string $s$.
+    \item Para cada posición $i$, prueba todas las longitudes $k$ desde $1$ hasta $i$.
+    \item Compara $s[0..k-1]$ con $s[i-k+1..i]$.
+    \item Si coinciden, $\pi[i] = k$, si no, prueba $k+1$, etc.
+    \item Complejidad de $\mathcal{O}(n^3)$.
+  \end{itemize}
+\end{frame}
+
+\subsection{Algoritmo}
+
+\begin{frame}
+  \frametitle{Observaciones clave 1}
+  \begin{itemize}
+    \item Con hashing solo baja a $\mathcal{O}(n^2)$: sigue habiendo muchos $k$ por posición.
+    \pause
+    \item Primera optimización: $\pi$ solo puede subir $+1$, quedarse o decrementar en algun valor, con respecto al valor anterior.
+    \begin{itemize}
+      \item Entonces, para calcular $\pi[i]$, necesitamos establecer un punto de partida $j = \pi[i-1]$.
+      \item Luego, si $s[i] != s[j]$, retrocedemos a $j$ en 1, hasta encontrar un match o llegar a $j=0$. 
+      \item Finalmente, si $s[i] = s[j]$, entonces incrementamos $j$ en 1.
+      \item Complejidad $\mathcal{O}(n^2)$.
+    \end{itemize} 
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Ejemplo primera optimización}
+  \begin{itemize}
+    \item String $s=\texttt{ababc}$.
+    \item $\pi$ antes de $i=4$: $[0, 0, 1, 2, ?]$.
+    \item Caso $i=4$ (carácter \texttt{c}):
+    \begin{itemize}
+      \item $j = \pi[3] = 2$.
+      \item Comparamos $s[4]=\texttt{c} \neq s[2]=\texttt{a}$, Asi que $j = j - 1 = 1$ 
+      \item $j = \pi[1] = 0$, comparamos $s[4]=\texttt{c} \neq s[0]=\texttt{a}$ \Rightarrow falla. $j=0$.
+      \item $\pi[4] = 0$.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Observaciones clave 2}
+  \begin{itemize}
+    \item Segunda optimización:
+    \begin{itemize}
+      \item Si $s[i+1] == s[\pi[i]]$, entonces $\pi[i+1] = \pi[i] + 1$; el prefijo que ya matchea se extiende.
+      \item Si $s[i+1] \neq s[\pi[i]]$, saltamos al siguiente mejor prefijo $\pi[\pi[i]-1]$ y repetimos hasta match o $j=0$.
+    \end{itemize}
+    \item Comparando un único carácter por salto, la construcción completa queda en $\mathcal{O}(n)$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Ejemplo segunda optimización}
+  \begin{itemize}
+    \item Texto $s=\texttt{abcdabca}$.
+    \item Estado previo: $\pi = [0,0,0,0,1,2,3,?]$.
+    \item Caso $i=7$ (carácter \texttt{a}):
+    \begin{itemize}
+      \item $j = \pi[6] = 3$.
+      \item Compararamos $s[7]=\texttt{a} \neq s[3]=\texttt{d}$. 
+      \item Ahora j retrocede a $j = \pi[j-1] = \pi[2] = 0$.
+      \item Compararamos $s[7]=\texttt{a} \neq s[0]=\texttt{a}$ \Rightarrow match.
+      \item Al ser un match: $\pi[7] = j+1 = 1$.
+    \end{itemize}
+  Nos saltamos la comparación de $s[7]$ con $s[1]$ y $s[2]$ gracias a la información previa de $\pi$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Construcción de $\pi$}
+  \begin{itemize}
+    \item Recorre $i$ de $1$ a $n-1$ con un puntero $j = \pi[i-1]$.
+    \item Mientras $j>0$ y $s[i] \neq s[j]$, retrocede a $j = \pi[j-1]$.
+    \item Si $s[i] = s[j]$, entonces $\pi[i] = j+1$.
+    \item Complejidad $\mathcal{O}(n)$.
+  \end{itemize}
+\end{frame}
+
+\subsection{Usos}
+\begin{frame}
+  \frametitle{Aplicaciones de KMP}
+  \begin{itemize}
+    \item Matching de patrones múltiples concatenando $P+\#$ con $T$.
+    \begin{itemize}
+      \item El carácter \texttt{\#} es un delimitador que no aparece en $P$ ni en $T$.
+      \item Construye $\pi$ para $P+\# + T$.
+      \item Cada vez que $\pi[i] = |P|$, hay una ocurrencia
+    \end{itemize}
+    \item Hallar el periodo mínimo: si $n \bmod (n-\pi[n-1]) = 0$, el periodo es $n-\pi[n-1]$.
+  \end{itemize}
+\end{frame}
+
+\section{Trie}
+
+\subsection{Concepto}
+\begin{frame}
+  \frametitle{¿Qué es un trie?}
+  \begin{figure}
+    \includegraphics[width=0.4\textwidth]
+    {images/trie.png}
+  \end{figure} 
+  \begin{itemize}
+    \item Árbol de prefijos donde cada arista representa un carácter.
+    \item Inserción y búsqueda en $\mathcal{O}(L)$ para strings de longitud $L$.
+    \item Reutiliza caminos comunes. 
+  \end{itemize}
+\end{frame}
+
+\subsection{Operaciones}
+\begin{frame}
+  \frametitle{Estructura y operaciones}
+  \begin{itemize}
+    \item Cada nodo guarda referencias a hijos (26 letras) y un indicador de fin de palabra.
+    \item \textbf{Insertar}: parte en la raíz, crea hijo si falta y avanza, marca el nodo final.
+    \item \textbf{Buscar}: recorre caracteres, falla si no hay arista, éxito si terminas en nodo marcado.
+    \item \textbf{Prefijo}: igual a buscar pero sin exigir nodo marcado, solo que el camino exista.
+    \item Complejidad por operación: $\mathcal{O}(L)$ para string de longitud $L$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Simulación de inserción en trie}
+  \begin{itemize}
+    \item Palabra: \texttt{canal}.
+    \item Paso 1: raíz $\rightarrow$ hijo \texttt{c}; si no existe, se crea.
+    \item Paso 2: nodo \texttt{c} $\rightarrow$ hijo \texttt{a}; crear si falta.
+    \item Paso 3: nodo \texttt{a} $\rightarrow$ hijo \texttt{n}; crear si falta.
+    \item Paso 4: nodo \texttt{n} $\rightarrow$ hijo \texttt{a}; crear si falta.
+    \item Paso 5: nodo \texttt{a} $\rightarrow$ hijo \texttt{l}; crear si falta y marcar fin de palabra.
+    \item Cada prefijo (c, ca, can, cana, canal) queda como camino válido.
+    \item Ahora si quisiera agregar la palabra \texttt{candy}, recorreria el camino \texttt{c} $\rightarrow$ \texttt{a} $\rightarrow$ \texttt{n} y luego crearia hijos \texttt{d} y \texttt{y}. 
+  \end{itemize}
+\end{frame}
+
+\subsection{XOR máximo}
+\begin{frame}
+  \frametitle{Problema clásico}
+  \begin{itemize}
+    \item Dado un conjunto de números, para cada $x$ queremos maximizar $x \oplus y$ eligiendo $y$ del conjunto.
+    \item Fuerza bruta: probar todos los pares \Rightarrow $\mathcal{O}(n^2)$. 
+    \item Ejemplo: 
+    \begin{itemize}
+      \item Conjunto $\{5, 2\}$, consulta $x=6$.
+      \item XOR: $6 \oplus 5 = 3$, $6 \oplus 2 = 4$, el máximo es $4$ con $y=2$.
+    \end{itemize}
+    \item ¿Que solución eficiente mas eficiente podemos usar?
+  \end{itemize}
+\end{frame}
+
+\subsection{Maximizar XOR}
+\begin{frame}
+  \frametitle{Maximizar XOR}
+  \begin{itemize}
+    \item Usando trie podemos maximizar el XOR de un set de numeros.
+    \item Para cada bit del número, intenta tomar el hijo opuesto (0 vs 1) para maximizar el XOR.
+    \item Complejidad $\mathcal{O}(B)$ por consulta, $B$ = bits (32 o 64).
+    \item Inserta y consulta números: si el bit es 1, prefieres seguir 0; si es 0, prefieres 1.
+    \item Todo esto debido a que la operacion de XOR es una operación bit a bit, y para maximizarlo debemos elegir el bit opuesto en cada posición.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Ejemplo}
+  Para un conjunto $\{1,4,5,7\}$, construimos el trie:
+  \begin{figure}
+    \includegraphics[width=0.7\textwidth]
+    {images/trieXOR.png}
+  \end{figure}
+  Ejemplo: $x=1$ su valor maximo de XOR es $1 \oplus 7 = 6$ siguiendo el camino opuesto a los bits de $1$.
+\end{frame}
+
+\section*{Cierre}
+
+\begin{frame}
+  \frametitle{Cierre}
+  \begin{itemize}
+    \item Hashing: comparaciones y substrings en $\mathcal{O}(1)$ usando prefijos y doble módulo.
+    \item KMP: búsqueda lineal sin retrocesos, más periodo mínimo.
+    \item Trie: consultas por prefijo y optimización de XOR en tiempo por bit.
+  \end{itemize}
+\end{frame}
+
+\section*{Bibliografía}
+\begin{frame}
+  \frametitle{Referencias}
+  \begin{itemize}
+    \item CSES Handbook: definiciones \url{https://cses.fi/book/book.pdf}
+    \item Hashing: \url{https://codeforces.com/blog/entry/100027} y \url{https://codeforces.com/blog/entry/60442}
+    \item KMP: \url{https://cp-algorithms.com/string/prefix-function.html}
+    \item Trie: \url{https://www.geeksforgeeks.org/dsa/trie-insert-and-search/} y \url{https://backend.engg.wiki/xor-using-tries-part-1}
+  \end{itemize}
+\end{frame}
+
+
+\end{document}

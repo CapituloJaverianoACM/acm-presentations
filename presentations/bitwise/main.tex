@@ -1,0 +1,345 @@
+\documentclass{beamer}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{datetime}
+\usepackage{fontspec}
+
+% Date format shared across decks.
+\newdateformat{monthyeardate}{%
+  \monthname[\THEMONTH], \THEYEAR}
+
+% Common listing style for C++ snippets.
+\lstdefinestyle{cpp}{
+  language=C++,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{gray},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=6pt,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  framerule=0.4pt,
+  xleftmargin=1.5em,
+}
+
+\usetikzlibrary{arrows.meta, positioning}
+
+% Centralized talk metadata + optional logo override.
+\input{talk-config}
+
+\usetheme{ACM}
+
+\graphicspath{{./images}}
+\title{BITWISE OPERATIONS}
+\subtitle{Programación Competitiva}
+\author{Juan Bravo (Harry)}
+\institute{Capitulo Javeriano ACM}
+\date{\TalkDate}
+
+\begin{document}
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+\begin{frame}
+\frametitle{Contenido}
+\begin{multicols}{2}
+    \tableofcontents
+\end{multicols}
+\end{frame}
+
+\section{Introduccion}
+\subsection{¿Porque Bitwise?}
+\begin{frame}
+  \frametitle{\textbf{¿Por qué bitwise?}}
+  \begin{itemize}
+    \item Ejecutan transformaciones en $\mathcal{O}(1)$ usando instrucciones nativas del CPU.
+    \item Compactan estados: máscaras, DP y búsqueda en espacios exponenciales.
+    \item Permiten componer operaciones algebraicas (sumas, restas, XOR) con control total del acarreo.
+  \end{itemize}
+\end{frame}
+
+\section{Operadores fundamentales}
+\subsection{Operadores}
+\begin{frame}
+\frametitle{\textbf{AND, NOT}}
+  \begin{itemize}
+    \item $a \land b$ ($a \& b$): conserva solo bits activos en ambos.
+    \item $\lnot a$ ($\sim a$): invierte cada bit.
+  \end{itemize}
+  \vspace{0.4em}
+  \begin{center}
+    \begin{tabular}{c c | c c}
+      $a$ & $b$ & $a \land b$ & $\lnot a$ \\
+      \hline
+      0 & 0 & 0 & 1 \\
+      0 & 1 & 0 & 1 \\
+      1 & 0 & 0 & 0 \\
+      1 & 1 & 1 & 0 \\
+    \end{tabular}
+  \end{center}
+
+\end{frame}
+
+\begin{frame}
+  \frametitle{\textbf{OR, XOR}}
+  \begin{itemize}
+    \item $a \lor b$ ($a | b$): activa cualquier bit presente en alguno.
+    \item $a \oplus b$ ($a \char"5E b$): true cuando difieren; “mata” bits que coinciden.
+  \end{itemize}
+  \vspace{0.4em}
+  \begin{center}
+    \begin{tabular}{c c | c c}
+      $a$ & $b$ & $a \lor b$ & $a \oplus b$ \\
+      \hline
+      0 & 0 & 0 & 0 \\
+      0 & 1 & 1 & 1 \\
+      1 & 0 & 1 & 1 \\
+      1 & 1 & 1 & 0 \\
+    \end{tabular}
+  \end{center}
+\end{frame}
+
+\begin{frame}
+  \frametitle{\textbf{Shift $\ll$ y $\gg$}}
+  Las operaciones de shift permiten mover bits a la izquierda o derecha.
+  \begin{itemize}
+    \item $a \ll k$ equivale a multiplicar por $2^k$, añade k ceros a la derecha.
+    \item $a \gg k$ división entera por $2^k$, elimina k bits de la derecha.
+  \end{itemize}
+  Por ejemplo:
+\begin{center}
+\begin{tabular}{c|c|c}
+Número & Shift Left ($\ll$) & Shift Right ($\gg$) \\
+\hline
+5 (0000 0101) & 5 $\ll$ 1 = 10 (0000 1010) & 5 $\gg$ 1 = 2 (0000 0010) \\
+3 (0000 0011) & 3 $\ll$ 2 = 12 (0000 1100) & 3 $\gg$ 1 = 1 (0000 0001) \\
+\end{tabular}
+\end{center}
+\end{frame}
+
+\subsection{Patrones}
+\begin{frame}
+  \frametitle{\textbf{Patrones frecuentes}}
+  \begin{itemize}
+    \item Bit $i$ activo: $n \land (1 \ll i) \neq 0$; \\ \texttt{(n \& (1 << i)) != 0}.
+    \item Activar bit $i$: $n \lor (1 \ll i)$; \\ \texttt{n | (1 << i)}.
+    \item Apagar bit $i$: $n \land \lnot(1 \ll i)$; \\ \texttt{n \& \string~(1 << i)}.
+    \item Togglear bit $i$: $n \oplus (1 \ll i)$; \\ \texttt{ n\char"5E (1 << i)}.
+    \item Potencia de dos: $n > 0$ y $n \land (n-1) = 0$; \\ \texttt{n > 0 \&\& (n \& (n-1)) == 0}.
+  \end{itemize}
+\end{frame}
+
+\section{Herramientas practicas}
+\subsection{Bitset}
+\begin{frame}[fragile]
+  \frametitle{\textbf{bitset}}
+  \begin{itemize}
+    \item Estructura compacta con operaciones $\land$, $\lor$, corrimientos y conteo.
+    \item Modela conjuntos de estados y transiciones simultáneas (DP, grafos, SOS DP).
+    \item Cada operación afecta bloques completos, aprovechando paralelismo a nivel de palabra.
+  \end{itemize}
+  \begin{lstlisting}[style=cpp,basicstyle=\ttfamily\scriptsize]
+    std::bitset<3> b1; // Inicializa a 000
+    b1.set(1); // Activa el bit 1: 010
+    b1.flip(0); // Togglear bit 0: 011
+    b1.reset(1); // Apagar bit 1: 001
+    std::bitset<3> b2("100");
+    std::bitset<3> b3 = b1 | b2; // OR: 101
+  \end{lstlisting}
+\end{frame}
+
+\subsection{built-in functions}
+\begin{frame}
+  \frametitle{\textbf{Funciones built-in}}
+  \begin{itemize}
+    \item $\_\_builtin\_popcount(x)$: cuenta bits encendidos.
+    \item $\_\_builtin\_ctz(x)$: trailing zeros, ubica el bit activo más bajo.
+    \item $\_\_builtin\_clz(x)$: leading zeros, útil para estimar $\lfloor \log_2(x) \rfloor$.
+  \end{itemize}
+\end{frame}
+
+\section{Ejercicio: Gray code}
+\subsection{Descripción del problema}
+\begin{frame}
+  \frametitle{\textbf{El problema}}
+  \begin{block}{Gray code - CSES \#2205}
+    A Gray code is a list of all $2^n$ bit strings of length n, where any two successive 
+    strings differ in exactly one bit 
+    (i.e., their Hamming distance is one).
+    Your task is to create a Gray code for a given length n.
+  \end{block}
+  \pause
+  \begin{itemize}
+    \item Para $n=2$: $00, 01, 11, 10$ es una solución válida.
+    \item Para $n=3$: $000, 001, 011, 010, 110, 111, 101, 100$ es una solución válida.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{\textbf{¿Que sabemos?}}
+  \begin{center}
+    \begin{tabular}{c|c}
+      $i$ & Binario \\
+      \hline
+      0 & 000 \\
+      1 & 001 \\
+      2 & 010 \\
+      3 & 011 \\
+      4 & 100 \\
+    \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item Caso \emph{normal}: $001 \rightarrow 010$ cambia un único bit.
+    \item Caso \emph{query}: $011 \rightarrow 100$ cambia todos los bits; viola la condición.
+    \pause
+    \item Observación: $a \oplus b$ cancela bits iguales y deja solo las diferencias.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Solución naive (Código Gray)}
+
+  \begin{block}{Regla del espejo}
+    A partir de la secuencia de $n-1$ bits:
+    \begin{itemize}
+      \item duplicar la lista
+      \item reflejar la segunda mitad
+      \item prefijar $0$ a la primera y $1$ a la segunda
+    \end{itemize}
+  \end{block}
+
+  \vspace{0.4em}
+
+  \begin{itemize}
+    \item \textbf{Hamming 1:} dentro de cada mitad se conserva; entre mitades cambia solo el bit más significativo.
+    \item \textbf{Costo:} $\mathcal{O}(2^n)$ tiempo y espacio.
+  \end{itemize}
+
+\end{frame}
+
+\begin{frame}
+  \frametitle{Ejemplo}
+
+  \begin{columns}[t]
+    \column{0.45\textwidth}
+    \begin{block}{Caso base}
+      \[
+      n=1:\ [0,\;1]
+      \]
+    \end{block}
+
+    \column{0.55\textwidth}
+    \begin{block}{Construcción $n=2$}
+      \small
+      \begin{align*}
+        &[0,\;1] \\
+        &\text{reflejo: } [1,\;0] \\
+        &\text{prefijo: } [00,\;01] \;\cup\; [11,\;10]
+      \end{align*}
+    \end{block}
+  \end{columns}
+
+  \vspace{0.5em}
+
+  \begin{center}
+    \small
+    $00 \rightarrow 01 \rightarrow 11 \rightarrow 10$\\
+    (cambia un bit en cada paso)
+  \end{center}
+
+\end{frame}
+
+\begin{frame}
+  \frametitle{\textbf{¿Podemos hacerlo mejor?}}
+
+  \begin{itemize}
+    \item Queremos una función $g(i)$ que genere el Gray code directamente.
+    \item Condición clave: $g(i)$ y $g(i+1)$ deben diferir en un solo bit.
+    \pause
+    \item Observación: en binario, los cambios ocurren entre bits consecutivos.
+    \pause
+    \item Si desplazamos $i$:
+    \[
+    i = b_k b_{k-1} \dots b_0
+    \quad
+    i \gg 1 = 0\ b_k b_{k-1} \dots b_1
+    \]
+    \pause
+    \item XOR nos permite detectar exactamente dónde cambian los bits. 
+    \[
+    g(i) = i \oplus (i \gg 1)
+    \]
+  \end{itemize}
+
+\end{frame}
+
+\begin{frame}
+  \frametitle{\textbf{Intuición con XOR}}
+  \begin{itemize}
+      \item Definimos $g(i) = i \oplus (i \gg 1)$.
+      \item Requerimos que para todo i, la haming distance con i+1 sea igual a 1, podemos definir esto como $g(i) \oplus g(i+1)$ tenga exactamente un bit prendido.
+      \item Ademas de que cada funcion genere un numero unico, es decir, que $g(i) \neq g(j)$ para $i \neq j$.
+  \end{itemize}
+    \begin{center}
+      Por ejemplo, para $i=6$ (110 en binario): \\
+      $110 \oplus 011 = 101$ \\
+      $111 \oplus 011 = 100$
+    \end{center}
+\end{frame}
+
+\subsection{Demostración}
+\begin{frame}
+  \frametitle{\textbf{Demostración formal (I)}}
+  \begin{itemize}
+    \item Analizamos $g(i) \oplus g(i+1)$:
+    \begin{equation*}
+      g(i) \oplus g(i+1) = \bigl(i \oplus (i \gg 1)\bigr) \oplus \bigl((i+1) \oplus ((i+1) \gg 1)\bigr).
+    \end{equation*}
+    \item Reagrupando por asociatividad de $\oplus$:
+    \begin{equation*}
+      (i \oplus i+1) \oplus \bigl((i \gg 1) \oplus ((i+1) \gg 1)\bigr).
+    \end{equation*}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{\textbf{Demostración formal (II)}}
+  \begin{itemize}
+    \item Sea $k$ la posición del primer cero (de derecha a izquierda) en $i$.
+    \item Entonces $i \oplus (i+1) = (1 \ll (k+1)) - 1 = x$, un bloque de unos consecutivos.
+    \item Shift y XOR conmutan: $(i \gg 1) \oplus ((i+1) \gg 1) = (i \oplus (i+1)) \gg 1 = x \gg 1$.
+    \item Resultado total: $g(i) \oplus g(i+1) = x \oplus (x \gg 1)$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{\textbf{Demostración formal (III)}}
+  \begin{itemize}
+    \item $x$ tiene todos los bits en uno hasta $k$.
+    \item Desplazar $x$ una posición produce $x \gg 1$, que es el mismo patrón sin el bit más significativo.
+    \item El XOR deja solo ese bit dominante:
+    \begin{equation*}
+      x \oplus (x \gg 1) = 1 \ll k = 2^k.
+    \end{equation*}
+    \item Una potencia de dos tiene exactamente un bit prendido $\Rightarrow$ distancia de Hamming $1$.
+    \item Por lo tanto $g(i)$ genera una secuencia de Gray code válida.
+  \end{itemize}
+\end{frame}
+
+\section{bibliografía}
+\begin{frame}
+  \frametitle{\textbf{Bibliografía}}
+  \begin{itemize}
+    \item definiciones sacadas de: \url{https://cses.fi/book/book.pdf}
+    \item Gray code: \url{https://cses.fi/problemset/task/2205}
+  \end{itemize}
+\end{frame}
+
+\end{document}
